@@ -1,41 +1,48 @@
-![TeleDisk · Os teus ficheiros no Telegram](.github/assets/teledisk.svg)
+![TeleDisk · Your files on Telegram](.github/assets/teledisk.svg)
 
 <p align="center">
-  <a href="TeleDisk/README.md"><strong>Desktop 1.4.2</strong></a> ·
-  <a href="TeleDiskWeb/README.md"><strong>Web 1.0.0 beta 13</strong></a> ·
-  <a href="https://antoniofradique.net/teledisk-pdf-tutorial">Tutorial em PDF</a> ·
-  <a href="https://github.com/Fradiqueland/teledisk/issues">Reportar um problema</a>
+  <a href="#downloads"><strong>Downloads</strong></a> ·
+  <a href="TeleDisk/README.md">Desktop guide</a> ·
+  <a href="TeleDiskWeb/README.md">Web guide</a> ·
+  <a href="https://github.com/Fradiqueland/teledisk/releases/tag/v1.4.2">Release notes</a> ·
+  <a href="https://github.com/Fradiqueland/teledisk/issues">Report an issue</a>
 </p>
 
-O **TeleDisk** organiza ficheiros e pastas num canal privado da tua conta Telegram. Podes abrir o mesmo catálogo no computador e no navegador. No computador, também podes montar uma unidade virtual e usá-la no gestor de ficheiros do sistema.
+**TeleDisk** turns a private Telegram channel into a file manager. Organize folders, search your files and recover previous versions from the same catalog on desktop and web. On desktop, you can also mount a virtual drive and work in your system’s file manager.
 
-![Painel da unidade com o espaço indexado, o número de ficheiros e as transferências](.github/assets/unidade.png)
+## Downloads
 
-## Escolhe a tua versão
-
-| Versão | Quando usar | Como começar |
+| Platform | Download | Getting started |
 | --- | --- | --- |
-| **Desktop** · avaliação | Para montar a unidade ou copiar automaticamente pastas locais para o Telegram em Windows, macOS ou Linux. | [Instalação e requisitos](TeleDisk/README.md#instalação) |
-| **Web** · beta | Para gerir o catálogo no navegador a partir de uma instalação própria com HTTPS e PHP. | [Guia de alojamento](TeleDiskWeb/INSTALAR-TELEDISK-WEB.txt) |
+| **Linux x64** | [Linux ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-Linux-x64.zip) | Extract the archive and run `bash Install-TeleDisk.sh`. |
+| **Windows x64** | [Windows installer](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-Setup.exe) | Run the installer. WinFsp is only needed to mount a drive. |
+| **Windows portable x64** | [Portable ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-Windows-x64.zip) | Extract all files and open `TeleDisk.exe`. Keep the `TeleDisk-data` folder. |
+| **macOS · Apple Silicon** | [Apple Silicon ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-macOS-Apple-Silicon.zip) | For M-series Macs. Extract and open `Install-TeleDisk.command`. |
+| **macOS · Intel** | [Intel ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-macOS-Intel.zip) | For Intel Macs. Extract and open `Install-TeleDisk.command`. |
+| **Web** | [Open TeleDisk Web](https://teledisk.antoniofradique.net/) | Use a browser or [host your own instance](TeleDiskWeb/README.md). |
 
-## Primeiro acesso no computador
+Desktop **1.4.2** is an evaluation release. [Check your download’s SHA-256 digest](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/SHA256SUMS.txt). Windows and macOS builds are unsigned, and the macOS builds are not notarized. Keep your system protections enabled.
 
-1. Cria uma aplicação em [my.telegram.org/apps](https://my.telegram.org/apps) e introduz o **API ID** e o **API hash** no TeleDisk. Guarda estes dados em privado.
-2. Entra por QR ou telefone. O TeleDisk cria ou abre o canal privado que contém o catálogo.
-3. Em **Ficheiros**, cria uma pasta e envia um ficheiro de teste. Usa **Guardar como** para recuperar uma cópia e **Verificar** para comparar o conteúdo com o original quando existir um resumo SHA-256.
+![Drive overview showing indexed storage, folders and a transfer in progress](.github/assets/drive.png)
 
-![Gestor de ficheiros com pastas, pesquisa e ações de envio](.github/assets/ficheiros.png)
+## Your first upload
 
-*Capturas do TeleDisk Desktop em português com dados de demonstração.*
+1. Create an application at [Telegram API tools](https://my.telegram.org/apps). Enter your **API ID** and **API hash** in TeleDisk. Keep both private.
+2. Sign in with a QR code or phone number. TeleDisk opens or creates a private channel for your catalog.
+3. Open **Files**, create a folder and upload a test file. Download a copy and use **Verify** to compare its contents against the original SHA-256 digest when available.
+
+![TeleDisk file manager showing sample folders, search and upload controls](.github/assets/files.png)
+
+*Desktop screenshots use sample data.*
 
 > [!IMPORTANT]
-> A sincronização de pastas locais é unidirecional. Apagar um ficheiro no computador mantém a cópia remota. Conserva uma cópia de segurança independente e, se ativares a cifragem, guarda a frase de acesso num local seguro. O TeleDisk não a consegue recuperar.
+> Local folder sync is one-way. Deleting a local file keeps the remote copy. Keep an independent backup and store your encryption passphrase safely. TeleDisk cannot recover a lost passphrase.
 
-## Executar a partir do código
+## Development
 
-Usa Node.js 24 e npm. Os comandos abaixo partem da raiz do repositório. Mantém as duas pastas lado a lado para os testes de compatibilidade.
+Use Node.js 24 and npm. Run each set of commands from the repository root.
 
-### Desktop
+**[Desktop](TeleDisk/README.md)** · Electron
 
 ```sh
 cd TeleDisk
@@ -44,9 +51,7 @@ npm test
 npm start
 ```
 
-Para testar a interface com Chrome ou Chromium, executa `npm run test:ui`. Consulta os [requisitos de compilação](TeleDisk/README.md#desenvolvimento-e-verificação) para criar instaladores.
-
-### Web
+**[Web 1.0.0 beta 13](TeleDiskWeb/README.md)** · JavaScript and PHP
 
 ```sh
 cd TeleDiskWeb
@@ -55,12 +60,10 @@ npm run build
 npm test
 ```
 
-A compilação usa Chrome ou Chromium. Define `CHROME` com o caminho do executável se necessário. Segue o [guia de instalação](TeleDiskWeb/INSTALAR-TELEDISK-WEB.txt) para configurar o servidor. Apenas `public_html` deve ficar acessível pela Web. Mantém `private` fora da raiz pública.
+The web build requires Chrome or Chromium. Set `CHROME` to its executable path if needed. With both clients’ dependencies installed, run `node --test tests/interop.mjs` from `TeleDiskWeb` to test catalog compatibility using simulated Telegram transfers.
 
-Com as dependências das duas versões instaladas, executa `node --test tests/interop.mjs` em `TeleDiskWeb` para testar a leitura e escrita do catálogo entre clientes com o transporte Telegram simulado.
+## Credits and license
 
-## Créditos e licença
+TeleDisk is an independent client with no affiliation to Telegram. The desktop client is based on Xerife TeleDisco 0.9.2 by Xerife Tech.
 
-O TeleDisk é um cliente independente, sem afiliação ao Telegram. A edição Desktop deriva do Xerife TeleDisco 0.9.2, de Xerife Tech.
-
-[Licença MIT](LICENSE) · [Créditos e licenças Desktop](TeleDisk/NOTICE.txt) · [Componentes Web](TeleDiskWeb/public_html/assets/licenses.txt) · [PHPMailer](TeleDiskWeb/private/mailer/LICENSE)
+[MIT license](LICENSE) · [Desktop notices](TeleDisk/NOTICE.txt) · [Web dependencies](TeleDiskWeb/public_html/assets/licenses.txt) · [PHPMailer](TeleDiskWeb/private/mailer/LICENSE)

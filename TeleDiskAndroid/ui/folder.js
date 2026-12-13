@@ -9,7 +9,7 @@ function localFile(item,signal){
    const end=Math.min(limit,size),bytes=new Uint8Array(end-start)
    for(let offset=start;offset<end;){
      signal.throwIfAborted()
-   await gate()
+     await gate()
      const count=Math.min(196608,end-offset)
      const raw=atob(await native('treeRead',JSON.stringify({id,offset,count,end:offset+count===size})))
      if(raw.length!==count)throw Error('corrupt')

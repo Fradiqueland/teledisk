@@ -2,6 +2,8 @@ package net.antoniofradique.teledisk;
 
 import android.app.*;
 import android.content.*;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.content.pm.ServiceInfo;
 import android.os.*;
 import org.json.JSONObject;
@@ -11,10 +13,24 @@ import org.json.JSONObject;
 public final class TransferService extends Service {
     static final int ID=401;
     private static final String CHANNEL="transfers";
-    static TransferService running;
+    static volatile TransferService running;
     private PowerManager.WakeLock wake;
     private final Handler timer=new Handler(Looper.getMainLooper());
     private String token;
+    private ConnectivityManager.NetworkCallback connection;
+    private void listen(){
+        if(connection!=null)return;
+        connection=new ConnectivityManager.NetworkCallback(){
+            @Override public void onAvailable(Network network){
+                timer.post(()->{
+                    TransferEngine engine=TransferEngine.current;
+                    if(engine!=null&&engine.matches(token))engine.control("online");
+                });
+            }
+        };
+        try{getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(connection);}
+        catch(RuntimeException denied){connection=null;}
+    }
     static Notification notification(Context c,JSONObject state,String token){
         NotificationManager nm=c.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL,"TeleDisk",NotificationManager.IMPORTANCE_LOW));
@@ -27,6 +43,7 @@ public final class TransferService extends Service {
             .setOnlyAlertOnce(true).setOngoing(true).setCategory(Notification.CATEGORY_PROGRESS)
             .setVisibility(Notification.VISIBILITY_PRIVATE);
         if(Build.VERSION.SDK_INT>=31)b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        if(!state.optBoolean("notify",true))return b.build();
         int percent=state.optInt("percent",-1);
         b.setProgress(100,Math.max(0,percent),percent<0);
         if(state.optBoolean("controls",true)){
@@ -64,7 +81,7 @@ public final class TransferService extends Service {
                 wake=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"TeleDisk:transfer");
                 wake.setReferenceCounted(false);
             }
-            running=this;
+            running=this;listen();
             update(e.progress);
             timer.removeCallbacks(tick);timer.postDelayed(tick,5*60*1000L);
         }catch(RuntimeException refused){e.control("restricted");stopSelf();}
@@ -77,6 +94,7 @@ public final class TransferService extends Service {
         stopSelf();
     }
     @Override public void onDestroy(){
+        if(connection!=null)getSystemService(ConnectivityManager.class).unregisterNetworkCallback(connection);
         timer.removeCallbacksAndMessages(null);
         if(wake!=null&&wake.isHeld())wake.release();
         if(running==this)running=null;

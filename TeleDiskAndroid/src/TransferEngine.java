@@ -82,7 +82,7 @@ final class TransferEngine extends MutableContextWrapper {
     private OutputStream pending;
     private int saving = -1;
 
-    static TransferEngine current;
+    static volatile TransferEngine current;
     MainActivity host;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private volatile boolean destroyed;
@@ -225,6 +225,7 @@ final class TransferEngine extends MutableContextWrapper {
                 return;
             }
             if(saving!=-1){reply(id,false,"busy");return;}
+            if(op.equals("discard"))destination=null;
             if(op.equals("saveTo")){
                 if(destination==null){reply(id,false,"save");return;}
                 saving=id;
@@ -390,6 +391,13 @@ final class TransferEngine extends MutableContextWrapper {
         if(scheduledJob!=null||token!=null){result.complete("retry");return;}
         scheduledJob=result;
         if(ready)control("scheduled");
+        ui.postDelayed(()->{
+            if(scheduledJob==result&&!ready){
+                scheduledJob=null;
+                result.complete("retry");
+                shutdownIfIdle();
+            }
+        },60000);
     }
     private void endJob(){
         token=null;
@@ -409,10 +417,14 @@ final class TransferEngine extends MutableContextWrapper {
                 ui.postDelayed(this::shutdownIfIdle,1500);
                 return "";
             case "notifyPermission":
-                if(host!=null)host.notifications();
+                android.content.SharedPreferences prefs=getSharedPreferences("settings",0);
+                if(host!=null&&host.visible&&("explicit".equals(arg)||!prefs.getBoolean("asked",false))){
+                    prefs.edit().putBoolean("asked",true).apply();
+                    host.notifications();
+                }
                 return "";
             case "jobStart":
-                if(token!=null)throw new IOException();
+                if(token!=null||(scheduledJob!=null&&scheduledJob.isCancelled()))throw new IOException();
                 token=UUID.randomUUID().toString();
                 progress=new JSONObject(arg);
                 if(progress.optBoolean("background",true)&&scheduledJob==null){
@@ -440,8 +452,6 @@ final class TransferEngine extends MutableContextWrapper {
                 return "";
             case "schedule":SyncWorker.schedule(this,SyncPlan.config(this));return "";
             case "unschedule":SyncWorker.cancel(this);return "";
-            case "delay":
-                throw new IllegalStateException();
             default:throw new IOException();
         }
     }

@@ -456,8 +456,13 @@ async function startSync(signal){
    signal.throwIfAborted()
    const path=child(folder,root)
    const eligible=stored&&prefs.background&&prefs.automatic&&!active.remote.protectedIndex
-   const {encrypt,persist}=await ask(T('sync'),'<p>'+T('dest')+' · <bdi>'+esc(path)+'</bdi></p><p>'+mobile('syncHelp')+'</p>'+
+   const confirm=ask(T('sync'),'<p>'+T('dest')+' · <bdi>'+esc(path)+'</bdi></p><p>'+mobile('syncHelp')+'</p>'+
      check('encrypt','encrypt',false)+(eligible?option('persist',false):''))
+   if(eligible){
+     const encrypt=dlg.querySelector('[name=encrypt]'),persist=dlg.querySelector('[name=persist]')
+     encrypt.onchange=()=>{persist.disabled=encrypt.checked;if(encrypt.checked)persist.checked=false}
+   }
+   const {encrypt,persist}=await confirm
    const pass=encrypt?await phrase(T('encrypt'),true):''
    watch={parent:folder,path,pass,known:new Map(),persist:Boolean(eligible&&persist&&!encrypt)}
  }catch(e){await native('treeClose');throw e}

@@ -23,14 +23,17 @@ public final class DeviceChecks extends Instrumentation {
         Bundle result=new Bundle();
         try{
             context=getTargetContext();
+            // The test emulator can expose its connection as cellular or Wi-Fi.
+            context.getSharedPreferences("settings",0).edit().putString("transfer","{\"wifi\":false}").commit();
             checkDrive();
             checkWrites();
-            checkFolder();
+
             Intent open=new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             Activity a=startActivitySync(open);
             checkPreview(a,"image");
             checkPreview(a,"pdf");
             checkScreenOff();
+            checkFolder();
             runOnMainSync(a::finish);
             result.putString("result","NATIVE_CHECKS_OK");
             finish(Activity.RESULT_OK,result);
@@ -91,7 +94,7 @@ public final class DeviceChecks extends Instrumentation {
             check(!power.isInteractive());
             for(int n=0;n<40&&TransferService.running!=null;n++)Thread.sleep(150);
             check(TransferService.running==null);
-            // WorkManager uses the same port when the screen is off.
+            // With no watch selected the scheduled command must stay idle.
             CompletableFuture<String> receipt=new CompletableFuture<>();
             runOnMainSync(()->TransferEngine.current.scheduled(receipt));
             String state=receipt.get(20,TimeUnit.SECONDS);
@@ -236,6 +239,34 @@ public final class DeviceChecks extends Instrumentation {
             String last=folder.read("{\"id\":0,\"count\":1,\"offset\":3,\"end\":true}");
             check(Arrays.equals(Base64.decode(first,Base64.DEFAULT),new byte[]{1,2,3}));
             check(Arrays.equals(Base64.decode(last,Base64.DEFAULT),new byte[]{4}));
+            java.lang.reflect.Field field=TransferEngine.class.getDeclaredField("folders");
+            field.setAccessible(true);
+            field.set(TransferEngine.current,folder);
+            Intent result=new Intent().setData(DocumentsContract.buildTreeDocumentUri("test.folder","root"));
+            ActivityMonitor picker=addMonitor(new IntentFilter(Intent.ACTION_OPEN_DOCUMENT_TREE),
+                new ActivityResult(Activity.RESULT_OK,result),true);
+            try{
+                js("document.querySelector('#sync').click()");
+                until("document.querySelector('#dialog [name=encrypt]')");
+                js("document.querySelector('#dialog .primary').click()");
+                until("document.querySelector('#sync.danger') && document.querySelector('#progress').hidden");
+            }finally{removeMonitor(picker);}
+            check("1".equals(js("window.lastByte")));
+            try{
+                shell("input keyevent KEYCODE_SLEEP");
+                Thread.sleep(1000);
+                PowerManager power=context.getSystemService(PowerManager.class);
+                check(!power.isInteractive());
+                try(FileOutputStream out=new FileOutputStream(local)){out.write(new byte[]{8,7,6,5});}
+                CompletableFuture<String> receipt=new CompletableFuture<>();
+                runOnMainSync(()->TransferEngine.current.scheduled(receipt));
+                String outcome=receipt.get(30,TimeUnit.SECONDS);
+                if(!"ok".equals(outcome))throw new AssertionError(outcome+" "+js("document.body.innerText.slice(-250)"));
+                check(!power.isInteractive());
+                check("8".equals(js("window.lastByte")));
+            }finally{shell("input keyevent KEYCODE_WAKEUP");shell("wm dismiss-keyguard");}
+            js("document.querySelector('#sync').click()");
+            until("document.querySelector('#sync:not(.danger)') && document.querySelector('#progress').hidden");
         }finally{folder.clear();local.delete();}
     }
 

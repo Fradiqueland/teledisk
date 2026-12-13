@@ -38,9 +38,22 @@ try{
    window.providerReq=req=>pair.port1.postMessage('provider:'+JSON.stringify(req))
    window.readReq=req=>pair.port1.postMessage('read:'+JSON.stringify(req))
    window.local='one'
+   window.command=cmd=>pair.port1.postMessage('control:'+cmd)
    pair.port1.onmessage=({data})=>{
      const m=JSON.parse(data)
      const respond=value=>pair.port1.postMessage(m.id+':ok:'+value)
+     if(m.op==='resume'&&window.authorized)return respond(JSON.stringify(window.authorized))
+     if(m.op==='planLoad'&&window.plan){
+       if(window.plan.owner!==m.data)return pair.port1.postMessage(m.id+':error:unsafe')
+       return respond(JSON.stringify(window.plan))
+     }
+     if(m.op==='planSave')window.plan=JSON.parse(m.data)
+     if(m.op==='treeClose')window.plan=null
+     if(m.op==='jobStatus')window.job=JSON.parse(m.data)
+     if(m.op==='jobEnd')window.job=null
+     if(m.op==='conditions')return respond(window.condition||'')
+     if(m.op==='configure')window.config=JSON.parse(m.data)
+     if(m.op==='scheduledDone')window.result=m.data
      if(m.op==='range')return window.replyRange(m.data)
      if(m.op==='mount'){
        const {rows,write}=JSON.parse(m.data)
@@ -193,6 +206,12 @@ try{
    await click('#tools')
    assert(await page.locator('#dialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
    assert.equal(await page.innerText('[data-action=protectIndex]'),t('protectIndex',code))
+   await click('[data-action=transfers]')
+   await page.waitForSelector('#dialog [name=background]')
+   assert.equal(await page.locator('#dialog input[type=checkbox]').count(),6)
+   assert(await page.locator('#dialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
+   await click('#cancel')
+   await click('#tools')
    await click('[data-action=mount]')
    assert(!await page.isChecked('[name=writable]'))
    assert(await page.locator('#dialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
@@ -336,6 +355,45 @@ try{
  assert.equal(await provider({...req,fresh:false,size:3}),'')
  console.log('Android Files: opt-in, create directory, segmented write, read back, edit, collisions, stale access and short reads passed')
 
+ await tools('transfers')
+ for(const name of ['background','automatic','wifi','reconnect','notify'])assert(await page.isChecked('[name='+name+']'))
+ assert(!await page.isChecked('[name=charging]'))
+ await page.check('[name=charging]')
+ await confirm()
+ await idle()
+ assert(await page.evaluate(()=>window.config.charging))
+ await tools('transfers')
+ await page.uncheck('[name=charging]')
+ await confirm()
+ await idle()
+
+ await page.evaluate(()=>{window.breakNext=true;window.holdNext=true})
+ await page.setInputFiles('#upload',{name:'retry.txt',mimeType:'text/plain',buffer:Buffer.from('restored')})
+ await confirm()
+ await page.waitForFunction(()=>window.releaseTest)
+ await click('#pause')
+ await page.waitForFunction(()=>window.job?.paused)
+ await page.evaluate(()=>window.releaseTest())
+ await page.waitForFunction(()=>window.job?.paused&&window.job.waiting)
+ await click('#pause')
+ await idle()
+ await row('retry.txt')
+ await idle()
+ assert.equal(await page.evaluate(()=>atob(window.chunks[0])),'restored')
+ await page.evaluate(()=>{window.condition='offline'})
+ await page.setInputFiles('#upload',{name:'cancel.txt',mimeType:'text/plain',buffer:Buffer.from('cancel')})
+ await confirm()
+ await page.waitForFunction(()=>window.job?.waiting)
+ await page.evaluate(()=>window.command('cancel'))
+ await idle()
+ assert.equal(await page.locator('.row').filter({hasText:'cancel.txt'}).count(),0)
+ await page.evaluate(()=>{window.condition='';window.breakDownload=true;window.positions=[]})
+ await row('track.mp3')
+ await idle()
+ assert.deepEqual(await page.evaluate(()=>window.positions),[0,1048576,1048576])
+ assert(Buffer.concat((await page.evaluate(()=>window.chunks)).map(s=>Buffer.from(s,'base64'))).equals(sample))
+ console.log('Transfer defaults, charging preference, pause, network reconnect, cancellation and range-based download recovery passed')
+
  await click('#sync')
  await confirm()
  await idle()
@@ -345,7 +403,10 @@ try{
  await row('note')
  await idle()
  assert.equal(await page.evaluate(()=>atob(window.chunks[0])),'one')
- await page.evaluate(()=>{window.local='two';window.tick()})
+ await page.evaluate(()=>{window.local='blocked';window.condition='wifi';window.command('scheduled')})
+ await page.waitForFunction(()=>window.result==='skip')
+ await page.evaluate(()=>{window.local='two';window.condition='';window.command('scheduled')})
+ await page.waitForFunction(()=>window.result==='ok')
  await idle()
  await row('note')
  await idle()
@@ -387,6 +448,26 @@ try{
  await click('#logout')
  await confirm()
  await page.waitForSelector('#login')
+ await page.evaluate(()=>{
+   window.local='after reboot'
+   window.authorized={owner:'42_7'}
+   window.plan={owner:'42_7',parent:'/',path:'/Local',known:[]}
+   window.result=null
+   window.command('scheduled')
+ })
+ await page.waitForFunction(()=>window.result==='ok')
+ assert(await page.isVisible('#login'))
+ assert.equal(await page.evaluate(()=>window.plan.known.at(-1)[0]),'/Local/Docs/note.txt')
+ assert.equal(await page.evaluate(()=>window.closedRemote),true)
+ await page.evaluate(()=>{
+   window.plan.owner='other'
+   window.closedRemote=false
+   window.command('scheduled')
+ })
+ await page.waitForFunction(()=>window.result==='idle')
+ assert(await page.isVisible('#login'))
+ assert.equal(await page.evaluate(()=>window.plan),null)
+ console.log('Scheduled scan with no open session checks the saved owner, protects the login view and closes its connection')
  assert.deepEqual(errors,[])
  console.log('Simulated Telegram transport, folder, encrypted upload, search, streamed download and sign-out passed')
 }finally{await browser.close()}

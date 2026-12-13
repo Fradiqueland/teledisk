@@ -21,7 +21,7 @@
 | **macOS · Apple Silicon** | [Apple Silicon ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-macOS-Apple-Silicon.zip) | For M-series Macs. Extract and open `Install-TeleDisk.command`. |
 | **macOS · Intel** | [Intel ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-macOS-Intel.zip) | For Intel Macs. Extract and open `Install-TeleDisk.command`. |
 | **Web** | [Open TeleDisk Web](https://teledisk.antoniofradique.net/) | Use a browser or [host your own instance](TeleDiskWeb/README.md). |
-| **Android 10+** | [Download APK](https://github.com/Fradiqueland/teledisk/releases/download/android-latest/TeleDisk.apk) | [Android file manager](TeleDiskAndroid/README.md#use-the-android-file-manager) · [Check for updates](TeleDiskAndroid/README.md#check-for-updates) · 10 languages. |
+| **Android 10+** | [Download APK](https://github.com/Fradiqueland/teledisk/releases/download/android-latest/TeleDisk.apk) | [Background transfers](TeleDiskAndroid/README.md#background-transfers) · [Android file manager](TeleDiskAndroid/README.md#use-the-android-file-manager) · [Check for updates](TeleDiskAndroid/README.md#check-for-updates) · 10 languages. |
 
 Desktop **1.4.2** is an evaluation release. [Check your download’s SHA-256 digest](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/SHA256SUMS.txt). Windows and macOS builds are unsigned, and the macOS builds are not notarized. Keep your system protections enabled.
 
@@ -31,7 +31,7 @@ Desktop **1.4.2** is an evaluation release. [Check your download’s SHA-256 dig
 
 1. Create an application at [Telegram API tools](https://my.telegram.org/apps). Enter your **API ID** and **API hash** in TeleDisk. Keep both private.
 2. Sign in with a QR code or phone number. TeleDisk opens or creates a private channel for your catalog.
-3. Open **Files**, create a folder and upload a test file. On desktop, use **Verify** to check the original SHA-256 digest when available. On Android, tap the file to download it. TeleDisk checks its size and any stored hashes before asking where to save it.
+3. Open **Files**, create a folder and upload a test file. On desktop, use **Verify** to check the original SHA-256 digest when available. On Android, tap the file to download it. Choose the destination first. TeleDisk checks the size and any stored hashes before writing the file.
 
 ![TeleDisk file manager showing sample folders, search and upload controls](.github/assets/files.png)
 

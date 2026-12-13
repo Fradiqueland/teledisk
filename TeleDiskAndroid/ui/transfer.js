@@ -11,7 +11,9 @@ export async function setup(scheduled){
  onControl(action=>{
    if(action==='scheduled'){scheduled();return}
    if(!job)return
+   if(action==='online'){if(job.waiting)job.wake?.();return}
    if(action==='restricted'){job.restricted=true;status();return}
+   if(action==='cancel'&&!job.controls)return
    if(['cancel','timeout','interrupted'].includes(action)){
      job.controller.abort();return
    }
@@ -100,6 +102,8 @@ async function retry(fn){
 // A catalog write with an unknown receipt must never be replayed automatically.
 export function transferRemote(remote){
  const put=remote.put.bind(remote),check=remote.check.bind(remote),save=remote.save.bind(remote)
+ const latest=remote.latest.bind(remote)
+ remote.latest=(...args)=>retry(()=>latest(...args))
  remote.check=(...args)=>retry(()=>check(...args))
  remote.put=(...args)=>retry(()=>put(...args))
  remote.save=async(...args)=>{

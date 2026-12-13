@@ -1,6 +1,6 @@
 # TeleDisk for Android
 
-**0.3.0** · Android 10 or later · 10 languages
+**0.4.0** · Android 10 or later · 10 languages
 
 Browse the same private Telegram channel as TeleDisk Desktop and Web. The app bundles its interface, Telegram client and catalog code inside the APK. It uses Android System WebView to run them and connects directly to Telegram over secure WebSockets. No TeleDisk Web account or PHP server is required.
 
@@ -18,7 +18,7 @@ Open the download link on your phone or scan this QR code from another screen.
 
 <img src="../.github/assets/android.png" width="196" alt="QR code for the Android APK on GitHub">
 
-Install this APK over an official 0.1.x or 0.2.0 build to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
+Install this APK over an official 0.1.x, 0.2.0 or 0.3.0 build to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
 
 ## Check for updates
 
@@ -32,7 +32,7 @@ The check contacts GitHub only on request and sends no Telegram account data. It
 2. Tap **ⓘ**. For a new sign-in, both methods require your own **API ID** and **API hash**. At [my.telegram.org/apps](https://my.telegram.org/apps), enter your international phone number and the code sent to Telegram. Under **API development tools**, choose your existing application or create one with a title and short name. Copy both values into TeleDisk. Never send anyone your keys, passwords or codes.
 3. With one phone, choose **Phone number**, include the country code and enter the latest sign-in code. For QR sign-in, use another device with the correct Telegram account. Open **Settings → Devices → Link Desktop Device** there and scan the code on the Android screen. Enter your Telegram two-step verification password if requested.
 4. TeleDisk finds your private channel automatically. If asked to create one when you already have files, check the Telegram account first. Keep the channel private, with no other members, linked discussion group or auto-delete. Preserve the channel name, description and messages. Enter your catalog passphrase if prompted.
-5. Create a folder and upload a small test file. Tap it to download it and select a destination. TeleDisk checks the size and stored hashes before the Android save dialog. Keep a separate backup. Finish transfers on one device and refresh on the other before editing.
+5. Create a folder and upload a small test file. Tap it to download it and select a destination. TeleDisk checks the size and stored hashes before writing to the destination. Keep a separate backup. Finish transfers on one device and refresh on the other before editing.
 
 The author panel also includes the [website](https://antoniofradique.net/), nine social links, PDF tutorial, six other editions, GitHub Releases and licenses. External links open outside the app.
 
@@ -47,12 +47,30 @@ The author panel also includes the [website](https://antoniofradique.net/), nine
 - Choose **⋯ → Preview** for images, audio, video and PDFs. Enter the file passphrase when asked. TeleDisk downloads and checks the file in private temporary storage before opening it. Keep enough free space for the complete file. Playback depends on your Android codecs. PDF pages and images are rendered at a bounded resolution.
 - **⋯ → Verify file** reads the file without saving a copy. It checks size and any stored hashes, then displays the SHA-256 digest if available. Use a full download or verification for important files.
 
+### Background transfers
+
+Go to **Settings → Transfers and sync**. On Android 13 and later, allow notifications to see progress and use **Pause**, **Resume** and **Cancel** from the notification. Those controls also appear in TeleDisk. Pausing takes effect between blocks. During the final catalog write or destination copy, the app temporarily disables the controls.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Run in the background | On | Uses an Android data sync foreground service for a transfer started in the app. You can turn the screen off. |
+| Sync selected folders automatically | On | Rechecks the folder you confirm. Turn off for a single copy. |
+| Sync only on Wi-Fi | On | Limits folder sync to Wi-Fi. Manual file transfers can use mobile data. |
+| Sync only while charging | Off | Requires a charging phone for folder sync when enabled. |
+| Resume after connection loss | On | Waits for connectivity and retries failed network requests during a live transfer. |
+| Show progress notifications | On | Shows progress and controls without file names. Android still requires a service notice when disabled. |
+
+Start the transfer while TeleDisk is visible. For a download, choose the destination before locking the screen. The app verifies the content in private temporary storage before copying it to the destination. If a transfer is cancelled or fails, the document picker may leave an empty destination. An editor or file manager that starts a write while TeleDisk is hidden can encounter Android's restrictions on starting foreground services. Return to TeleDisk if asked.
+
+For a brief network outage, keep the transfer running. Uploads retry the interrupted part and downloads resume at the next missing block. If Android kills the process or you force stop the app, reopen it and restart a manual transfer. A saved folder watch can check for changes again. No file passwords are stored. Keep independent backups.
+
 ### Sync a local folder
 
-1. Open a destination folder and tap **Sync folder**. Select a folder you trust in the Android system picker. Review the destination, optionally enable encryption and confirm. Uploading local data uses your internet connection.
-2. TeleDisk copies the selected folder and its subfolders to Telegram immediately. It checks again every five minutes while the app is visible and idle. An open dialog, search or other operation defers the next check. Keep TeleDisk on screen. Android can suspend the app in the background.
-3. Changes create versions. Deleting a local file keeps the Telegram copy. The first run asks before replacing different content. During a watch, a conflicting remote change stops synchronization. Refresh and compare the copies before restarting.
-4. Tap **Stop sync** to end the watch. A watch lasts only for the current session. Select the folder again after restarting. Dot-prefixed entries and temporary Office files are skipped. A scan supports up to 10,000 entries and 64 directory levels. The folder provider must report file sizes.
+1. Open a destination folder and tap **Sync folder**. Select a folder in the Android system picker, check the destination and choose whether to encrypt uploads. Turn Wi-Fi on or adjust the sync settings.
+2. The first run copies the folder and subfolders to Telegram. When automatic checks are enabled, the app checks every five minutes while visible and idle. In the background, Android WorkManager schedules checks at intervals of **at least 15 minutes**. Battery restrictions, Doze, charging and connectivity can delay them. No service is kept running between scans.
+3. For automatic checks after a restart, save your Telegram session on a private device and explicitly enable the restart option when choosing the folder. This grants ongoing read access to that folder. TeleDisk encrypts the sync plan using Android Keystore and checks the account and channel on each restart. The option requires an unencrypted catalog and unencrypted folder uploads. Otherwise, checks last only for the current session.
+4. Changes create versions. Deleting a local file keeps the Telegram copy. The first run asks before replacing different content. A conflicting remote change stops the watch. Refresh and compare the copies before restarting.
+5. Tap **Stop sync** to cancel future checks and release folder access. Disconnecting also clears the watch. Dot-prefixed entries and temporary Office files are skipped. A scan supports up to 10,000 entries and 64 directory levels. The folder provider must report file sizes.
 
 ### Use the Android file manager
 
@@ -79,7 +97,7 @@ In **Settings**, choose **Encrypt catalogue and names** and keep the passphrase 
 
 ## Feature comparison
 
-| Task | Android 0.3.0 | Desktop 1.4.2 | Web 1.0.0 beta 13 |
+| Task | Android 0.4.0 | Desktop 1.4.2 | Web 1.0.0 beta 13 |
 | --- | --- | --- | --- |
 | Ten languages, author links and connection help | Yes | Yes | Yes |
 | Telegram phone or QR sign-in and two-step verification | Yes | Yes | Yes, after Web sign-in |
@@ -87,27 +105,27 @@ In **Settings**, choose **Encrypt catalogue and names** and keep the passphrase 
 | Shared private catalog, folders, search and file transfers | Yes | Yes | Yes |
 | Encrypted uploads and opening an encrypted catalog | Yes | Yes | Yes |
 | Rename, copy, move, trash and recover versions | Yes | Yes | Yes |
-| Local folder sync | One-way while open | One-way | One-way in supported browsers while open |
+| Local folder sync | One-way with optional background checks | One-way | One-way in supported browsers while open |
 | Virtual drive | On-demand reads, optional writes and folders | Optional system driver | No |
 | Opening files | Preview supported media and PDFs or download | Download or use a mounted drive | Preview supported media and PDFs or download |
 | App updates | Manual GitHub check | Startup and manual checks | Managed by the site operator |
 
 ## Privacy and limitations
 
-- The app requests Internet access. The Android file picker grants access to the documents you select.
+- The app uses Internet and network state access, a data sync foreground service, a temporary CPU wake lock and notifications. WorkManager can reschedule authorized folder checks after a restart. The Android file picker grants access to the documents you select.
 - Saving your Telegram authorization is optional. Android Keystore protects the encryption key. Anyone with access to your unlocked device can use the saved session. Use **Disconnect** to sign out and check active sessions in Telegram under **Settings → Devices**.
 - File encryption is optional for uploads. Catalog and file passphrases stay in memory. An unencrypted catalog exposes file names. A verified download uses temporary private storage, so allow space for the file and its final copy.
-- Keep the app in the foreground during transfers. Automatic folder checks run only while the app is visible and idle. The APK is distributed through GitHub Releases. There is no Play Store release.
+- Android may stop long-running services. Android 15 and later generally allow six hours of background data sync service time per 24 hours, with the budget reset when you bring the app to the foreground. The APK is distributed through GitHub Releases. There is no Play Store release.
 
 ## Build a local test APK
 
-Use Linux with Node.js 24, JDK 21, Python 3, zip and the Android SDK. Set `ANDROID_HOME`, install `platforms;android-36` and `build-tools;36.0.0`, then run from the repository root.
+Use Linux with Node.js 24, JDK 21, Python 3, curl, zip, unzip and the Android SDK. The build downloads and verifies Gradle 8.11.1 when needed. Gradle resolves AndroidX WorkManager and its dependencies. Set `ANDROID_HOME`, install `platforms;android-36` and `build-tools;36.0.0`, then run from the repository root.
 
 ```sh
 npm ci --prefix TeleDiskWeb --ignore-scripts
 cd TeleDiskAndroid
 ./build.sh
-adb install -r out/TeleDisk-0.3.0.apk
+adb install -r out/TeleDisk-0.4.0.apk
 ```
 
 The build generates a local development signing key in `out/`. Keep it private for updates to your test installation. Builds signed with another key cannot update it. For release signing, set `TD_ANDROID_KEYSTORE` and `TD_ANDROID_PASSWORD_FILE` to paths outside the repository.
@@ -128,4 +146,4 @@ bash tests/smoke.sh
 bash tests/native.sh
 ```
 
-The browser test checks the production layout, localized setup guide, update results and author links in all ten languages. A separate test bundle simulates Telegram and Android messages to verify an encrypted file round trip. The smoke and native tests need a running Android emulator with adb. The native tests use a separate instrumentation APK signed with the local development key. They exercise on-demand reads, folder creation, writing, appending, replacement, failed upload recovery, cleanup, folder access, image and PDF rendering. A successful smoke test does not verify a real Telegram login.
+The browser test checks the production layout, localized setup guide, update results and author links in all ten languages. A separate test bundle simulates Telegram and Android messages to verify an encrypted file round trip. The smoke and native tests need a running Android emulator with adb. The native tests use a separate instrumentation APK and an emulator-only build with simulated Telegram responses. They turn off the screen, resume a paused upload, check its completion and verify service shutdown. They exercise on-demand reads, folder creation, writing, appending, replacement, failed upload recovery, cleanup, folder access, image and PDF rendering. Run these checks only on a test emulator. They replace the development installation with the fixture. The release always bundles the production client. A successful smoke test does not verify a real Telegram login.

@@ -12,6 +12,8 @@ export class TelegramDisk {
     }
     return new TelegramDisk()
   }
+  static async resume(){return new TelegramDisk()}
+  async suspend(){window.closedRemote=true}
   owner='42_7'
   label='Demo'
   docs=[]
@@ -29,8 +31,13 @@ export class TelegramDisk {
   async put(chunk){
     if(window.holdNext){window.holdNext=false;await new Promise(r=>window.releaseTest=r)}
     if(window.breakNext){window.breakNext=false;throw Error('network timeout')}
+    window.lastByte=chunk[0]
     return this.blocks.push(chunk)
   }
-  async segment(pt,pos,length){return this.blocks[pt.msgId-1].slice(pos,pos+length)}
+  async segment(pt,pos,length){
+    window.positions?.push(pos)
+    if(pos&&window.breakDownload){window.breakDownload=false;throw Error('network timeout')}
+    return this.blocks[pt.msgId-1].slice(pos,pos+length)
+  }
   async *get(pt){yield this.blocks[pt.msgId-1]}
 }

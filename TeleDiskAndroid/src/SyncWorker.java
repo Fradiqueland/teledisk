@@ -41,7 +41,7 @@ public final class SyncWorker extends Worker {
         }catch(Exception failure){interruptScan();return Result.retry();}
     }
     private void interruptScan(){
-        receipt.cancel(false);
+        if(!receipt.cancel(false))return;
         ui.post(()->{
             TransferEngine e=TransferEngine.current;
             if(e!=null&&e.scheduledJob==receipt)e.control("interrupted");

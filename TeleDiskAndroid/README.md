@@ -1,0 +1,44 @@
+# TeleDisk for Android
+
+**0.1.0 preview** · Android 10 or later · English and Portuguese
+
+Browse the same private Telegram channel as TeleDisk Desktop and Web. The app bundles its interface, Telegram client and catalog code inside the APK. It uses Android System WebView to run them and connects directly to Telegram over secure WebSockets. No TeleDisk Web account or PHP server is required.
+
+## Try it
+
+1. Use a current Android System WebView (Chromium 120 or newer). Install a preview built from this repository.
+2. Open the **ⓘ** guide. Enter your own API ID and API hash from [Telegram](https://my.telegram.org/apps). Sign in by phone or use another device to scan the QR code. Telegram may also request your two-step verification password.
+3. Open an existing private TeleDisk channel or confirm creation of a new one. Test with disposable files first. Keep an independent backup and avoid editing the catalog from two devices at once.
+4. Create folders, search by name and select files using the Android document picker. Tap a file to download it. TeleDisk checks its size and any stored hashes before showing the system save dialog.
+
+Tap **Antonio Fradique** or his photo on either screen for the shared author panel, [website](https://antoniofradique.net/), social profiles, PDF tutorial, other editions and GitHub Releases. These links open outside the app. Some legacy download and tutorial URLs may be unavailable.
+
+## Privacy and limitations
+
+- The app requests Internet access. The Android file picker grants access to the documents you select.
+- Saving your Telegram authorization is optional. Android Keystore protects the encryption key. Anyone with access to your unlocked device can use the saved session. Use **Disconnect** to sign out and check active sessions in Telegram under **Settings → Devices**.
+- File encryption is optional for uploads. Catalog and file passphrases stay in memory. An unencrypted catalog exposes file names. A verified download uses temporary private storage, so allow space for the file and its final copy.
+- Keep the app in the foreground during transfers. This preview has no background sync, system drive mount or recovery editor. There is no Play Store release.
+
+## Build a local test APK
+
+Use Linux with Node.js 24, JDK 21, Python 3, zip and the Android SDK. Set `ANDROID_HOME`, install `platforms;android-36` and `build-tools;36.0.0`, then run from the repository root.
+
+```sh
+npm ci --prefix TeleDiskWeb --ignore-scripts
+cd TeleDiskAndroid
+./build.sh
+adb install -r out/TeleDisk-0.1.0-preview.apk
+```
+
+The build generates a local development signing key in `out/`. Keep it private for updates to your test installation. Builds signed with another key cannot update it. Use a separate production signing process for distribution.
+
+## Tests
+
+```sh
+node bundle.mjs
+CHROME=/usr/bin/chromium node tests/ui.mjs
+bash tests/smoke.sh
+```
+
+The browser test checks the production layout and author links. A separate test bundle simulates Telegram and Android messages to verify an encrypted file round trip. The smoke test needs a running Android emulator with adb. A successful smoke test does not verify a real Telegram login.

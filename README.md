@@ -4,6 +4,7 @@
   <a href="#downloads"><strong>Downloads</strong></a> ·
   <a href="TeleDisk/README.md">Desktop guide</a> ·
   <a href="TeleDiskWeb/README.md">Web guide</a> ·
+  <a href="TeleDiskAndroid/README.md">Android preview</a> ·
   <a href="https://github.com/Fradiqueland/teledisk/releases/tag/v1.4.2">Release notes</a> ·
   <a href="https://github.com/Fradiqueland/teledisk/issues">Report an issue</a>
 </p>
@@ -20,6 +21,7 @@
 | **macOS · Apple Silicon** | [Apple Silicon ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-macOS-Apple-Silicon.zip) | For M-series Macs. Extract and open `Install-TeleDisk.command`. |
 | **macOS · Intel** | [Intel ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-macOS-Intel.zip) | For Intel Macs. Extract and open `Install-TeleDisk.command`. |
 | **Web** | [Open TeleDisk Web](https://teledisk.antoniofradique.net/) | Use a browser or [host your own instance](TeleDiskWeb/README.md). |
+| **Android 10+** | [Preview source and build instructions](TeleDiskAndroid/README.md) | Build the test APK with Android SDK 36. |
 
 Desktop **1.4.2** is an evaluation release. [Check your download’s SHA-256 digest](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/SHA256SUMS.txt). Windows and macOS builds are unsigned, and the macOS builds are not notarized. Keep your system protections enabled.
 

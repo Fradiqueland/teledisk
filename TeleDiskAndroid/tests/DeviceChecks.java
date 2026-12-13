@@ -295,8 +295,12 @@ public final class DeviceChecks extends Instrumentation {
         Class.forName("net.antoniofradique.teledisk.SyncWorker").getDeclaredMethod("schedule",Context.class,JSONObject.class).invoke(null,context,new JSONObject());
         android.app.job.JobScheduler scheduler=context.getSystemService(android.app.job.JobScheduler.class);
         for(int i=0;i<100;i++){
-            for(android.app.job.JobInfo info:scheduler.getAllPendingJobs())
-                if(info.getService().getClassName().endsWith("SystemJobService"))return;
+            // WorkManager 2.10 schedules in a dedicated namespace on API 34+.
+            Collection<List<android.app.job.JobInfo>> queues=Build.VERSION.SDK_INT>=34?
+                scheduler.getPendingJobsInAllNamespaces().values():Collections.singleton(scheduler.getAllPendingJobs());
+            for(List<android.app.job.JobInfo> queue:queues)
+                for(android.app.job.JobInfo info:queue)
+                    if(info.getService().getClassName().endsWith("SystemJobService"))return;
             Thread.sleep(100);
         }
         throw new AssertionError("Missing periodic job");

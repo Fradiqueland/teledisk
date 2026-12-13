@@ -38,9 +38,10 @@ if [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hoste
   phase=prepare
 fi
 adb shell am instrument -w -e bootTest "$phase" "$checkClass" | tee "$tmp/result"
-grep -q NATIVE_CHECKS_OK "$tmp/result"
+grep -q NATIVE_CHECKS_OK "$tmp/result" || { adb logcat -d -s WM-SystemJobScheduler WM-WorkerWrapper AndroidRuntime:E; exit 1; }
 if [[ "$phase" == prepare ]]; then
   before=$(adb shell settings get global boot_count)
+  echo "Rebooting disposable emulator"
   adb reboot
   timeout 120 adb wait-for-device
   for i in {1..120}; do
@@ -55,7 +56,11 @@ if [[ "$phase" == prepare ]]; then
     if grep -F 'net.antoniofradique.teledisk/androidx.work.impl.background.systemjob.SystemJobService' "$tmp/jobs"; then break; fi
     sleep 1
   done
-  grep -qF 'net.antoniofradique.teledisk/androidx.work.impl.background.systemjob.SystemJobService' "$tmp/jobs"
+  grep -qF 'net.antoniofradique.teledisk/androidx.work.impl.background.systemjob.SystemJobService' "$tmp/jobs" || {
+    grep -i teledisk "$tmp/jobs" || true
+    adb logcat -d | grep -Ei 'teledisk|WM-' | tail -60 || true
+    exit 1
+  }
   adb shell am instrument -w -e bootTest restore "$checkClass" | tee "$tmp/boot"
   grep -q BOOT_KEYS_OK "$tmp/boot"
 fi

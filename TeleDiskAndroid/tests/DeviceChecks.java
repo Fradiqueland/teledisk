@@ -24,6 +24,7 @@ public final class DeviceChecks extends Instrumentation {
         try{
             context=getTargetContext();
             checkDrive();
+            checkWrites();
             checkFolder();
             Intent open=new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             Activity a=startActivitySync(open);
@@ -41,7 +42,7 @@ public final class DeviceChecks extends Instrumentation {
     private void checkDrive() throws Exception {
         byte[] source=new byte[1048583];
         new Random(9).nextBytes(source);
-        TeleDiskProvider.Reader reader=(id,offset,n)->Arrays.copyOfRange(source,(int)offset,(int)offset+n);
+        TeleDiskProvider.Reader reader=(id,rev,offset,n)->Arrays.copyOfRange(source,(int)offset,(int)offset+n);
         String auth=TeleDiskProvider.AUTHORITY;
         JSONArray docs=new JSONArray()
             .put(new JSONObject().put("name","TeleDisk").put("id","root").put("parent","").put("dir",true))
@@ -70,6 +71,70 @@ public final class DeviceChecks extends Instrumentation {
         }finally{TeleDiskProvider.clear(context,reader);}
         try(ParcelFileDescriptor fd=r.openFileDescriptor(file,"r")){check(fd==null);}
         catch(FileNotFoundException expected){}
+    }
+
+    private void checkWrites() throws Exception {
+        String auth=TeleDiskProvider.AUTHORITY;
+        Uri root=DocumentsContract.buildDocumentUri(auth,"drive");
+        ContentResolver r=context.getContentResolver();
+        String owner="42_7";
+        JSONArray docs=new JSONArray().put(new JSONObject().put("name","Test").put("id","drive").put("parent","").put("dir",true));
+        Map<String,byte[]> content=new ConcurrentHashMap<>();
+        TeleDiskProvider.Reader reader=(id,rev,offset,n)->Arrays.copyOfRange(content.get(id),(int)offset,(int)offset+n);
+        Semaphore done=new Semaphore(0);
+        TeleDiskProvider.Writer writer=new TeleDiskProvider.Writer(){
+            public String send(JSONObject req) throws Exception {
+                boolean dir=req.getString("action").equals("mkdir");
+                String id=dir?"sub":req.getString("id");
+                if(!dir){
+                    if(req.getString("name").equals("offline"))throw new IOException();
+                    req.put("owner",owner).put("offset",0).put("count",req.getLong("size"));
+                    content.put(id,Base64.decode(WriteDraft.handle(context,"draftRead",req.toString(),null),Base64.DEFAULT));
+                }
+                JSONObject entry=new JSONObject(req.toString()).put("id",id).put("dir",dir);
+                if(dir||req.getBoolean("fresh"))docs.put(entry);
+                else docs.put(2,entry);
+                TeleDiskProvider.publish(context,docs.toString(),reader,this,owner);
+                return id;
+            }
+            public void finished(){done.release();}
+        };
+        String args=new JSONObject().put("owner",owner).toString();
+        TeleDiskProvider.publish(context,docs.toString(),reader,writer,owner);
+        try{
+            Uri sub=DocumentsContract.createDocument(r,root,DocumentsContract.Document.MIME_TYPE_DIR,"Folder");
+            check(sub!=null);
+            Uri item=DocumentsContract.createDocument(r,sub,"text/plain","file.txt");
+            check(item!=null&&DocumentsContract.isChildDocument(r,root,item));
+            try(OutputStream out=r.openOutputStream(item,"w")){out.write(new byte[]{1,2,3});}
+            check(done.tryAcquire(12,TimeUnit.SECONDS));
+            try(InputStream in=r.openInputStream(item)){check(in.read()==1&&in.read()==2&&in.read()==3&&in.read()==-1);}
+            try(OutputStream out=r.openOutputStream(item,"wa")){out.write(4);}
+            check(done.tryAcquire(12,TimeUnit.SECONDS));
+            check(Arrays.equals(content.get(DocumentsContract.getDocumentId(item)),new byte[]{1,2,3,4}));
+            try(OutputStream out=r.openOutputStream(item,"wt")){out.write(9);}
+            check(done.tryAcquire(12,TimeUnit.SECONDS));
+            try(InputStream in=r.openInputStream(item)){check(in.read()==9&&in.read()==-1);}
+            check(WriteDraft.handle(context,"draftList",args,null).equals("[]"));
+            Uri other=DocumentsContract.createDocument(r,sub,"text/plain","file.txt");
+            check(other!=null&&!other.equals(item));
+            ParcelFileDescriptor broken=r.openFileDescriptor(other,"w");
+            broken.closeWithError("test");
+            check(done.tryAcquire(12,TimeUnit.SECONDS));
+            check(content.size()==1);
+            Uri failed=DocumentsContract.createDocument(r,root,"text/plain","offline");
+            try(OutputStream out=r.openOutputStream(failed)){out.write(42);}
+            check(done.tryAcquire(12,TimeUnit.SECONDS));
+            JSONArray drafts=new JSONArray(WriteDraft.handle(context,"draftList",args,null));
+            check(drafts.length()==1);
+            String key=drafts.getJSONObject(0).put("owner",owner).toString();
+            File recovery=new File(context.getCacheDir(),"recovered");
+            WriteDraft.handle(context,"draftExport",key,recovery);
+            try(InputStream in=new FileInputStream(recovery)){check(in.read()==42&&in.read()==-1);}
+            recovery.delete();
+            WriteDraft.handle(context,"draftDelete",key,null);
+            check(WriteDraft.handle(context,"draftList",args,null).equals("[]"));
+        }finally{TeleDiskProvider.clear(context,reader);}
     }
 
     private void checkFolder() throws Exception {

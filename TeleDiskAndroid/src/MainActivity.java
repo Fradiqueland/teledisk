@@ -29,18 +29,29 @@ public final class MainActivity extends Activity {
     private final java.util.concurrent.atomic.AtomicInteger tickets=new java.util.concurrent.atomic.AtomicInteger();
     private final TeleDiskProvider.Reader reader=this::readRange;
 
-    private byte[] readRange(String document,long offset,int count) throws Exception {
+    private final TeleDiskProvider.Writer writer=new TeleDiskProvider.Writer(){
+        public String send(JSONObject request)throws Exception{
+            return requestPage("provider",request,request.getString("action").equals("mkdir")?45:3600);
+        }
+        public void finished(){
+            runOnUiThread(()->{if(port!=null)port.postMessage(new WebMessage("drafts"));});
+        }
+    };
+    private byte[] readRange(String document,String revision,long offset,int count) throws Exception {
+        JSONObject request=new JSONObject().put("id",document).put("revision",revision).put("offset",offset).put("count",count);
+        return Base64.decode(requestPage("read",request,30),Base64.DEFAULT);
+    }
+    private String requestPage(String topic,JSONObject payload,long seconds) throws Exception {
         int ticket=tickets.incrementAndGet();
         CompletableFuture<String> future=new CompletableFuture<>();
         reads.put(ticket,future);
         try{
-            String request=new JSONObject().put("ticket",ticket).put("id",document)
-                .put("offset",offset).put("count",count).toString();
+            String request=payload.put("ticket",ticket).toString();
             runOnUiThread(()->{
                 if(port==null || !reads.containsKey(ticket)){future.cancel(false);return;}
-                port.postMessage(new WebMessage("read:"+request));
+                port.postMessage(new WebMessage(topic+":"+request));
             });
-            return Base64.decode(future.get(30,TimeUnit.SECONDS),Base64.DEFAULT);
+            return future.get(seconds,TimeUnit.SECONDS);
         }finally{reads.remove(ticket);}
     }
 
@@ -186,6 +197,13 @@ public final class MainActivity extends Activity {
                 }catch(Exception e){if(preview!=null)preview.dismiss();preview=null;reply(id,false,"streamUnavailable");}
                 return;
             }
+            if(op.equals("draftList")||op.equals("draftRead")||op.equals("draftDelete")||op.equals("draftExport")){
+                worker.execute(()->{
+                    try{reply(id,true,WriteDraft.handle(this,op,arg,temp));}
+                    catch(Exception failure){reply(id,false,"save");}
+                });
+                return;
+            }
             if(saving!=-1){reply(id,false,"busy");return;}
             if(op.equals("save")){
                 saving=id;
@@ -202,7 +220,9 @@ public final class MainActivity extends Activity {
                     switch(op){
                         case "mount":
                             if(isDestroyed())throw new IOException();
-                            TeleDiskProvider.publish(this,arg,reader);
+                            JSONObject mount=new JSONObject(arg);
+                            TeleDiskProvider.publish(this,mount.getJSONArray("rows").toString(),reader,
+                                mount.getBoolean("write")?writer:null,mount.getString("owner"));
                             if(isDestroyed())unmount();
                             break;
                         case "treeScan":result=folders.scan();break;

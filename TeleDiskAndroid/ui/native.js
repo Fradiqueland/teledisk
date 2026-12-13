@@ -1,5 +1,6 @@
 // The Android host transfers a private message port only to the bundled page.
-let reader
+let reader,provider,drafts
+export function onProvider(fn,changed){provider=fn;drafts=changed}
 export function onRead(fn){reader=fn}
 let seq=0
 const waiting=new Map()
@@ -8,6 +9,14 @@ const ready=new Promise(resolve=>{
    if(e.data!=='teleDisk'||e.ports.length!==1)return
    const port=e.ports[0]
    port.onmessage=({data})=>{
+     if(data.startsWith('release:')){reader({id:data.slice(8),release:true});return}
+     if(data==='drafts'){drafts?.();return}
+     if(data.startsWith('provider:')){
+       const request=JSON.parse(data.slice(9))
+       Promise.resolve().then(()=>provider(request)).catch(()=>'')
+         .then(value=>port.postMessage(JSON.stringify({id:request.ticket,op:'range',data:value||''})))
+       return
+     }
      if(data.startsWith('read:')){
        const request=JSON.parse(data.slice(5))
        Promise.resolve().then(()=>reader(request)).then(encode,()=>null)

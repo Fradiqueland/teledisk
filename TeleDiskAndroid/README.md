@@ -1,6 +1,6 @@
 # TeleDisk for Android
 
-**0.2.0** · Android 10 or later · 10 languages
+**0.3.0** · Android 10 or later · 10 languages
 
 Browse the same private Telegram channel as TeleDisk Desktop and Web. The app bundles its interface, Telegram client and catalog code inside the APK. It uses Android System WebView to run them and connects directly to Telegram over secure WebSockets. No TeleDisk Web account or PHP server is required.
 
@@ -18,7 +18,7 @@ Open the download link on your phone or scan this QR code from another screen.
 
 <img src="../.github/assets/android.png" width="196" alt="QR code for the Android APK on GitHub">
 
-Install this APK over an official 0.1.x build to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
+Install this APK over an official 0.1.x or 0.2.0 build to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
 
 ## Check for updates
 
@@ -54,11 +54,22 @@ The author panel also includes the [website](https://antoniofradique.net/), nine
 3. Changes create versions. Deleting a local file keeps the Telegram copy. The first run asks before replacing different content. During a watch, a conflicting remote change stops synchronization. Refresh and compare the copies before restarting.
 4. Tap **Stop sync** to end the watch. A watch lasts only for the current session. Select the folder again after restarting. Dot-prefixed entries and temporary Office files are skipped. A scan supports up to 10,000 entries and 64 directory levels. The folder provider must report file sizes.
 
-### Open files from other apps
+### Use the Android file manager
 
-Go to **Settings → Show in Android Files** and confirm. In another app, open the system document picker and choose **TeleDisk**. Android apps using a custom file browser may omit this location. This read-only integration exposes folder names and unencrypted files for the running session. Files are read on demand. Encrypted files remain available inside TeleDisk.
+1. Open **Settings → Show in Android Files**. Leave **Allow writing this session** off for read-only access. Turn it on to let other apps create folders and save changes through Android's document picker. Confirm and keep TeleDisk running.
+2. Open Android **Files**, expand the location menu and select **TeleDisk**. A third-party file manager must support Android's Storage Access Framework. If TeleDisk is missing, use the system picker or the file buttons inside TeleDisk.
+3. **Phone to TeleDisk** — select a local file, choose **Copy to**, then choose a TeleDisk folder. Use **New folder** to create a destination. Android may finish copying before Telegram confirms the upload. Return to TeleDisk and wait for confirmation. Keep the original until you verify the uploaded file.
+4. **TeleDisk to phone** — select an unencrypted file in TeleDisk, tap **Copy to**, then choose a local folder such as Downloads. This creates a local copy. Apps can also open a document directly through the picker.
+5. **Edit** — open a file from a compatible editor, make changes, save and close it. A changed file creates a version. If another device has changed the catalog, refresh and check the destination before trying again. File contents written through Android Files are **not encrypted by TeleDisk**. Use **Upload files** inside the app for file encryption. Encrypted files remain hidden in Android Files.
+6. **Hide from Android Files** or disconnect to end the session. To change the access mode, hide the location and enable it again. Other apps can keep copies they have already made.
 
-Keep TeleDisk running. Use **Hide from Android Files** or disconnect to stop further reads. An app that already copied the content can retain its copy. Use the regular download button if the requesting app needs a writable file or Android suspends the session.
+#### What takes up space on the phone?
+
+Browsing lists names and sizes. It does not mirror file contents. The picker reads requested ranges on demand with a small memory buffer. The app, catalog metadata and Android itself still need some space.
+
+- Copying or editing **into TeleDisk** uses a private temporary file. An editor requesting random writes may require space for the whole original. TeleDisk removes the temporary file once the upload is confirmed. A local source file you copied stays where it was.
+- **Unconfirmed uploads** are kept in private app storage, excluded from Android backup. Sign in to the same account and channel, tap the local copy, choose **Download** and verify its contents before uploading again. An interrupted write may be incomplete. Choose **Delete local copy** to free space once it is safe. Uninstalling or clearing the app removes recovery copies.
+- A download **to the phone** stays until you delete it. In-app previews use temporary space for the full file. Other apps may keep their own cache.
 
 ### Protect and recover the catalog
 
@@ -68,7 +79,7 @@ In **Settings**, choose **Encrypt catalogue and names** and keep the passphrase 
 
 ## Feature comparison
 
-| Task | Android 0.2.0 | Desktop 1.4.2 | Web 1.0.0 beta 13 |
+| Task | Android 0.3.0 | Desktop 1.4.2 | Web 1.0.0 beta 13 |
 | --- | --- | --- | --- |
 | Ten languages, author links and connection help | Yes | Yes | Yes |
 | Telegram phone or QR sign-in and two-step verification | Yes | Yes | Yes, after Web sign-in |
@@ -77,7 +88,7 @@ In **Settings**, choose **Encrypt catalogue and names** and keep the passphrase 
 | Encrypted uploads and opening an encrypted catalog | Yes | Yes | Yes |
 | Rename, copy, move, trash and recover versions | Yes | Yes | Yes |
 | Local folder sync | One-way while open | One-way | One-way in supported browsers while open |
-| Virtual drive | Read-only through the Android picker | Optional system driver | No |
+| Virtual drive | On-demand reads, optional writes and folders | Optional system driver | No |
 | Opening files | Preview supported media and PDFs or download | Download or use a mounted drive | Preview supported media and PDFs or download |
 | App updates | Manual GitHub check | Startup and manual checks | Managed by the site operator |
 
@@ -96,7 +107,7 @@ Use Linux with Node.js 24, JDK 21, Python 3, zip and the Android SDK. Set `ANDRO
 npm ci --prefix TeleDiskWeb --ignore-scripts
 cd TeleDiskAndroid
 ./build.sh
-adb install -r out/TeleDisk-0.2.0.apk
+adb install -r out/TeleDisk-0.3.0.apk
 ```
 
 The build generates a local development signing key in `out/`. Keep it private for updates to your test installation. Builds signed with another key cannot update it. For release signing, set `TD_ANDROID_KEYSTORE` and `TD_ANDROID_PASSWORD_FILE` to paths outside the repository.
@@ -117,4 +128,4 @@ bash tests/smoke.sh
 bash tests/native.sh
 ```
 
-The browser test checks the production layout, localized setup guide, update results and author links in all ten languages. A separate test bundle simulates Telegram and Android messages to verify an encrypted file round trip. The smoke and native tests need a running Android emulator with adb. The native tests use a separate instrumentation APK signed with the local development key. They exercise Android document reads, folder access, image and PDF rendering. A successful smoke test does not verify a real Telegram login.
+The browser test checks the production layout, localized setup guide, update results and author links in all ten languages. A separate test bundle simulates Telegram and Android messages to verify an encrypted file round trip. The smoke and native tests need a running Android emulator with adb. The native tests use a separate instrumentation APK signed with the local development key. They exercise on-demand reads, folder creation, writing, appending, replacement, failed upload recovery, cleanup, folder access, image and PDF rendering. A successful smoke test does not verify a real Telegram login.

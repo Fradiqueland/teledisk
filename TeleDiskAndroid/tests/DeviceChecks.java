@@ -42,7 +42,11 @@ public final class DeviceChecks extends Instrumentation {
     private void checkDrive() throws Exception {
         byte[] source=new byte[1048583];
         new Random(9).nextBytes(source);
-        TeleDiskProvider.Reader reader=(id,rev,offset,n)->Arrays.copyOfRange(source,(int)offset,(int)offset+n);
+        java.util.concurrent.atomic.AtomicInteger reads=new java.util.concurrent.atomic.AtomicInteger();
+        TeleDiskProvider.Reader reader=(id,rev,offset,n)->{
+            reads.incrementAndGet();
+            return Arrays.copyOfRange(source,(int)offset,(int)offset+n);
+        };
         String auth=TeleDiskProvider.AUTHORITY;
         JSONArray docs=new JSONArray()
             .put(new JSONObject().put("name","TeleDisk").put("id","root").put("parent","").put("dir",true))
@@ -58,6 +62,7 @@ public final class DeviceChecks extends Instrumentation {
             try(Cursor c=r.query(DocumentsContract.buildChildDocumentsUri(auth,"root"),null,null,null,null)){
                 check(c.moveToFirst() && c.getCount()==1);
             }
+            check(reads.get()==0); // Browsing metadata must never fetch file contents.
             try(ParcelFileDescriptor fd=r.openFileDescriptor(file,"r");
                 FileInputStream in=new ParcelFileDescriptor.AutoCloseInputStream(fd)){
                 check(fd.getStatSize()==source.length);
@@ -116,6 +121,7 @@ public final class DeviceChecks extends Instrumentation {
             check(done.tryAcquire(12,TimeUnit.SECONDS));
             try(InputStream in=r.openInputStream(item)){check(in.read()==9&&in.read()==-1);}
             check(WriteDraft.handle(context,"draftList",args,null).equals("[]"));
+            check(new File(context.getNoBackupFilesDir(),"writes-"+owner).list().length==0);
             Uri other=DocumentsContract.createDocument(r,sub,"text/plain","file.txt");
             check(other!=null&&!other.equals(item));
             ParcelFileDescriptor broken=r.openFileDescriptor(other,"w");
@@ -134,6 +140,7 @@ public final class DeviceChecks extends Instrumentation {
             recovery.delete();
             WriteDraft.handle(context,"draftDelete",key,null);
             check(WriteDraft.handle(context,"draftList",args,null).equals("[]"));
+            check(new File(context.getNoBackupFilesDir(),"writes-"+owner).list().length==0);
         }finally{TeleDiskProvider.clear(context,reader);}
     }
 

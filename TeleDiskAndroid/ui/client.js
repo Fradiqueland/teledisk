@@ -1,5 +1,5 @@
 import {destinations,edit,exportIndex,importIndex,media} from './tools.js'
-import {mount,mounted,publish,unmount} from './mount.js'
+import {mount,mounted,publish,unmount,writable,providerChange} from './mount.js'
 import {syncFolder} from './folder.js'
 import {mobile,preferredLanguage} from './mobile.js'
 import {apkUrl,stableVersion,newer} from './update.js'
@@ -9,7 +9,7 @@ import {TelegramDisk} from '../../TeleDiskWeb/src/telegram.js'
 import {Drive,child} from '../../TeleDiskWeb/src/drive.js'
 import {parentOf,baseOf} from '../../TeleDiskWeb/src/catalog.js'
 import {$,esc,ic,lang,langs,language,T,bytes,field,check,opt,errorText} from '../../TeleDiskWeb/src/view.js'
-import {native,writeBlock} from './native.js'
+import {native,writeBlock,onProvider} from './native.js'
 
 const version=__TELEDISK_ANDROID_VERSION__
 const main=$('#main'), dlg=$('#dialog'), about=$('#about'), progress=$('#progress')
@@ -17,6 +17,7 @@ const main=$('#main'), dlg=$('#dialog'), about=$('#about'), progress=$('#progres
 const portrait='assets/antonio-fradique.webp'
 const author=()=>mobile('about')
 const button=(id,label,icon='',cls='soft')=>`<button type="button" class="${cls}" id="${id}">${icon?ic(icon):''}${esc(label)}</button>`
+let idleWaiters=[],drafts=[],providerBusy=false
 let active,controller,folder='/',timer,page=0,stored=false
 language(preferredLanguage())
 
@@ -56,7 +57,8 @@ async function run(label,fn){
    if(mounted()){
      try{await publish()}catch{await unmount().catch(()=>{});notice(T('error'));render()}
    }
-   controller=null;progress.hidden=true;main.inert=false;$('#top').inert=false
+   controller=null;for(const done of idleWaiters.splice(0))done()
+   progress.hidden=true;main.inert=false;$('#top').inert=false
  }
 }
 $('#stop').onclick=()=>controller?.abort()
@@ -235,7 +237,7 @@ async function connect(data,signal,resume){
      await native('remember',JSON.stringify({apiId:data.apiId,apiHash:data.apiHash,session:await remote.client.exportSession(),user:remote.id,owner:remote.owner}))
      stored=true
    }
-   active=drive;remote=null;folder='/';render()
+   active=drive;remote=null;folder='/';drafts=[];render();await loadDrafts()
  }finally{
    if(remote)await (resume?remote.suspend():remote.close()).catch(()=>{})
  }
@@ -243,7 +245,7 @@ async function connect(data,signal,resume){
 
 let view='files',watch
 const historyView=()=>view==='trash'||view==='version'
-const title=k=>['mount','unmount','verifyFile'].includes(k)?mobile(k):T(k)
+const title=k=>['mount','unmount','verifyFile','discardDraft'].includes(k)?mobile(k):T(k)
 function choices(heading,actions){
  const result=ask(heading,'<div class="choices">'+actions.map(([key,icon])=>`<button type="submit" class="${key==='remove'?'danger':'soft'}" data-action="${key}">${ic(icon||key)}${esc(title(key))}</button>`).join('')+'</div><input type="hidden" name="choice">',null)
  dlg.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>dlg.querySelector('[name=choice]').value=b.dataset.action)
@@ -258,7 +260,8 @@ function files(){
  ${here?`<div class="actions">${button('add',T('upload'),'upload','primary')}${button('mkdir',T('folder'),'folder')}</div>`:''}
  <div class="tools">${here||watch?button('sync',T(watch?'stopSync':'sync'),'sync',watch?'danger':'soft'):''}${button('tools',T('settings'),'settings')}</div>
  ${watch?`<p class="status">${T('syncActive')} · <bdi>${esc(watch.path)}</bdi></p>`:''}
- ${mounted()?`<button id="unmount" class="status">${ic('disk')}${mobile('unmount')}</button>`:''}
+ ${mounted()?`<button id="unmount" class="status">${ic('disk')}${writable()?mobile('writing')+' · ':''}${mobile('unmount')}</button>`:''}
+ <div id="drafts"></div>
  <input id="query" type="search" placeholder="${T('search')}" aria-label="${T('search')}">
  <div class="bar">${!here||folder!=='/'?button('up','','back',''):''}<h2>${here&&folder!=='/'?esc(folder):T(view)}</h2>${button('refresh','','refresh','')}</div>
  <div id="list" class="card"></div><div class="actions" id="pages"></div>
@@ -273,6 +276,7 @@ function files(){
      await active.change(index=>index.mkdir(child(folder,name)),signal);render()
    })
  }
+ showDrafts()
  $('#tools').onclick=()=>run(T('settings'),settings)
  if($('#sync'))$('#sync').onclick=()=>run(T('sync'),watch?stopSync:startSync)
  if($('#unmount'))$('#unmount').onclick=()=>run(mobile('unmount'),async()=>{await unmount();render()})
@@ -362,8 +366,9 @@ async function settings(signal){
  const action=await choices(T('settings'),actions)
  update(title(action))
  if(action==='mount'){
-   await ask(mobile('mount'),'<p>'+mobile('mountHelp')+'</p>')
-   await mount(active);render();return
+   const opts=await ask(mobile('mount'),'<p>'+mobile('mountHelp')+'</p>'+
+     '<label class="check"><input type="checkbox" name="writable">'+mobile('write')+'</label><p>'+mobile('writeHelp')+'</p>')
+   await mount(active,Boolean(opts.writable));render();return
  }
  if(action==='unmount'){await unmount();render();return}
  if(action==='exportIndex'){await exportIndex(active,signal)}
@@ -462,3 +467,60 @@ render()
 native('resume').then(value=>{if(value&&!controller&&!active){stored=true;render()}}).catch(()=>{
  stored=true;render();notice(T('restoreError'))
 })
+
+function showDrafts(){
+ const box=$('#drafts')
+ if(!box)return
+ box.replaceChildren()
+ if(!drafts.length)return
+ const note=document.createElement('p')
+ note.textContent=mobile('unsent')
+ box.append(note)
+ for(const item of drafts){
+   const b=document.createElement('button')
+   b.className='status'
+   b.textContent=item.name+' · '+bytes(item.size)+' · '+new Date(item.time).toLocaleString(lang)
+   b.onclick=()=>run(item.name,async()=>{
+     const args=JSON.stringify({owner:active.remote.owner,token:item.token})
+     const action=await choices(item.name,[['download'],['discardDraft','trash']])
+     if(action==='download'){
+       try{
+         await native('draftExport',args)
+         await native('save',item.name)
+       }finally{await native('discard')}
+     }else{
+       await ask(mobile('discardDraft')+'?','<p>'+esc(item.name)+'</p>')
+       await native('draftDelete',args)
+       await loadDrafts()
+     }
+   })
+   box.append(b)
+ }
+}
+async function loadDrafts(){
+ const drive=active
+ if(!drive)return
+ try{
+   const data=await native('draftList',JSON.stringify({owner:drive.remote.owner}))
+   if(active===drive){drafts=JSON.parse(data||'[]');showDrafts()}
+ }catch{notice(T('error'))}
+}
+
+onProvider(async req=>{
+ const drive=active
+ if(!drive||!writable())return ''
+ // Never deadlock a directory request behind TeleDisk's own file picker.
+ if(req.action==='mkdir'&&controller&&!providerBusy)return ''
+ while(controller)await new Promise(resolve=>idleWaiters.push(resolve))
+ if(drive!==active||!writable())return ''
+ let receipt=''
+ providerBusy=true
+ try{
+   await run(req.name,async signal=>{
+     receipt=await providerChange(req,signal,p=>update(req.name,p))
+     render()
+     notice(T('done')+' · '+req.name)
+   })
+ }finally{providerBusy=false}
+ return receipt
+},loadDrafts)

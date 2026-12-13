@@ -35,13 +35,22 @@ try{
    const pair=new MessageChannel()
    const interval=window.setInterval
    window.setInterval=(fn,ms,...args)=>ms===300000?(window.tick=fn,0):interval(fn,ms,...args)
+   window.providerReq=req=>pair.port1.postMessage('provider:'+JSON.stringify(req))
    window.readReq=req=>pair.port1.postMessage('read:'+JSON.stringify(req))
    window.local='one'
    pair.port1.onmessage=({data})=>{
      const m=JSON.parse(data)
      const respond=value=>pair.port1.postMessage(m.id+':ok:'+value)
      if(m.op==='range')return window.replyRange(m.data)
-     if(m.op==='mount')window.mounted=JSON.parse(m.data)
+     if(m.op==='mount'){
+       const {rows,write}=JSON.parse(m.data)
+       window.mounted=rows
+       window.canWrite=write
+     }
+     if(m.op==='draftRead'){
+       const {offset,count}=JSON.parse(m.data)
+       return respond(btoa(window.staged.slice(offset,offset+count)))
+     }
      if(m.op==='preview')window.preview=JSON.parse(m.data)
      if(m.op==='tree')return respond('Local')
      if(m.op==='treeScan')return respond(JSON.stringify(window.local?[{dir:true,path:'Docs'},{path:'Docs/note.txt',id:0,size:window.local.length,mtime:100}]:[]))
@@ -182,6 +191,9 @@ try{
    await click('#tools')
    assert(await page.locator('#dialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
    assert.equal(await page.innerText('[data-action=protectIndex]'),t('protectIndex',code))
+   await click('[data-action=mount]')
+   assert(!await page.isChecked('[name=writable]'))
+   assert(await page.locator('#dialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
    await click('#cancel')
    await page.setViewportSize({width:375,height:812})
    await fits()
@@ -280,9 +292,48 @@ try{
    return new Promise(resolve=>window.replyRange=resolve)
  },{id,offset,count,ticket:43})
  assert(Buffer.from(await read(id,1048550,70),'base64').equals(sample.subarray(1048550,1048620)))
+ const provider=req=>page.evaluate(req=>new Promise(resolve=>{
+   window.replyRange=resolve
+   window.providerReq(req)
+ }),{...req,ticket:70})
+ const root=entries.find(n=>n.parent==='').id
+ assert.equal(await provider({action:'mkdir',parent:root,name:'Denied'}),'')
  await click('#unmount')
  await idle()
  assert.equal(await read(id,0,10),'')
+ await tools('mount')
+ await page.check('[name=writable]')
+ await confirm()
+ await idle()
+ assert(await page.evaluate(()=>window.canWrite))
+ const rootId=await page.evaluate(()=>window.mounted.find(n=>n.parent==='').id)
+ assert.equal(await provider({action:'mkdir',parent:root,name:'Stale'}),'')
+ assert.equal(await provider({action:'mkdir',parent:rootId,name:'../unsafe'}),'')
+ const parent=await provider({action:'mkdir',parent:rootId,name:'SAF'})
+ assert(parent)
+ const req={action:'save',fresh:true,id:'new-id',parent,name:'from Android.txt',token:'test'}
+ await page.evaluate(()=>window.staged='X'.repeat(196608)+'1234')
+ assert.equal(await provider({...req,size:196612}),req.id)
+ assert.equal(atob(await read(req.id,196608,4)),'1234')
+ assert.equal(await provider({...req,id:'other',size:4}),'')
+ const oldRevision=await page.evaluate(()=>window.mounted.find(n=>n.id==='new-id').revision)
+ await page.evaluate(()=>window.staged='new')
+ assert.equal(await provider({...req,fresh:false,size:3}),req.id)
+ assert.equal(atob(await read(req.id,0,3)),'new')
+ assert.equal(await page.evaluate(revision=>new Promise(resolve=>{
+   window.replyRange=resolve
+   window.readReq({ticket:72,id:'new-id',offset:0,count:2,revision})
+ }),oldRevision),'')
+ assert.equal(await provider({...req,fresh:false,size:100}),'')
+ assert.equal(atob(await read(req.id,0,3)),'new')
+ assert.equal(await provider({...req,name:'empty',id:'empty',size:0}),'empty')
+ const photos=await page.evaluate(()=>window.mounted.find(n=>n.name==='Photos'))
+ assert.equal(await provider({...req,parent:photos.id,name:'Archive.bin',size:1,id:'over'}),'')
+ await click('#unmount')
+ await idle()
+ assert.equal(await provider({...req,fresh:false,size:3}),'')
+ console.log('Android Files: opt-in, create directory, segmented write, read back, edit, collisions, stale access and short reads passed')
+
  await click('#sync')
  await confirm()
  await idle()

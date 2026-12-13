@@ -27,7 +27,14 @@ public final class MainActivity extends Activity {
     private Preview preview;
     private final ConcurrentMap<Integer,CompletableFuture<String>> reads=new ConcurrentHashMap<>();
     private final java.util.concurrent.atomic.AtomicInteger tickets=new java.util.concurrent.atomic.AtomicInteger();
-    private final TeleDiskProvider.Reader reader=this::readRange;
+    private final TeleDiskProvider.Reader reader=new TeleDiskProvider.Reader(){
+        public byte[] read(String id,String revision,long offset,int n)throws Exception{
+            return readRange(id,revision,offset,n);
+        }
+        public void release(String id){
+            runOnUiThread(()->{if(port!=null)port.postMessage(new WebMessage("release:"+id));});
+        }
+    };
 
     private final TeleDiskProvider.Writer writer=new TeleDiskProvider.Writer(){
         public String send(JSONObject request)throws Exception{

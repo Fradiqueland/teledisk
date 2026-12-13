@@ -27,7 +27,10 @@ public final class TeleDiskProvider extends DocumentsProvider {
         Document.COLUMN_MIME_TYPE,Document.COLUMN_SIZE,Document.COLUMN_FLAGS,Document.COLUMN_LAST_MODIFIED};
     private static volatile Mount current;
     private static Handler handler;
-    interface Reader { byte[] read(String id,String revision,long offset,int count) throws Exception; }
+    interface Reader {
+        byte[] read(String id,String revision,long offset,int count) throws Exception;
+        default void release(String id){}
+    }
     interface Writer {
         String send(JSONObject request) throws Exception;
         default void finished(){}
@@ -203,7 +206,7 @@ public final class TeleDiskProvider extends DocumentsProvider {
                         if(bytes.length!=n)throw new IOException();
                         out.write(bytes);offset+=n;
                     }
-                }
+                }finally{m.reader.release(e.id);}
             }
             if(!live(s)||!find(current,e.id).revision.equals(e.revision))throw new IOException();
             if(signal!=null)signal.throwIfCanceled();
@@ -255,7 +258,7 @@ public final class TeleDiskProvider extends DocumentsProvider {
                             return data.length;
                         }catch(Exception ex){throw new ErrnoException("read",OsConstants.EIO);}
                     }
-                    @Override public void onRelease(){}
+                    @Override public void onRelease(){m.reader.release(id);}
                 },reads());
         }catch(IOException e1){throw new FileNotFoundException();}
     }

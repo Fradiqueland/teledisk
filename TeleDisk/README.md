@@ -1,15 +1,17 @@
 # TeleDisk Desktop 1.4.2
 
-[Download for your platform](https://github.com/Fradiqueland/teledisk/releases/tag/v1.4.2) · [Português](README.pt-PT.md) · [Web client](../TeleDiskWeb/README.md)
+[Download for your platform](https://github.com/Fradiqueland/teledisk/releases/tag/desktop-latest) · [Português](README.pt-PT.md) · [Web client](../TeleDiskWeb/README.md)
 
 Use **Files** to manage your Telegram catalog without installing a drive driver. Mounting is optional.
+
+[Copy a permanent ZIP link](../README.md#downloads) to share a download. The [desktop download page](https://github.com/Fradiqueland/teledisk/releases/tag/desktop-latest) lists the version and SHA-256 checksums for the current packages.
 
 ## Installation
 
 | Platform | Install | Optional virtual drive |
 | --- | --- | --- |
 | Linux x64 | Extract with permissions preserved. From the extracted directory, run `bash Install-TeleDisk.sh`, then `~/.local/opt/TeleDisk/TeleDisk`. Enable your desktop keyring. | FUSE 3 |
-| Windows x64 | Close TeleDisk in the system tray and run `TeleDisk-1.4.2-Setup.exe`. | WinFsp |
+| Windows x64 | Extract the installer ZIP, close TeleDisk in the system tray and run the included setup executable. | WinFsp |
 | Windows portable | Extract to a writable folder and run `TeleDisk.exe`. Keep `TeleDisk-data` beside it. | WinFsp |
 | macOS | Choose the Apple Silicon or Intel ZIP. Extract it and open `Install-TeleDisk.command` to install in `~/Applications`. | macFUSE |
 
@@ -33,3 +35,10 @@ Use Node.js 24. From this directory, run `npm ci`, `npm test` and `npm start`. F
 The [Desktop packaging workflow](../.github/workflows/desktop.yml) documents the pinned runtime downloads, Windows helper build, installer checks and Linux/macOS packaging. Building from source requires a production dependency tree separate from the development installation. Keep signing keys outside the project.
 
 [Original release history and technical notes in Portuguese](README.pt-PT.md) · [Third-party notices](NOTICE.txt)
+
+
+## Publishing desktop updates
+
+Publish a GitHub release tagged `vX.Y.Z` with the usual five files. The [ZIP workflow](../.github/workflows/desktop-latest.yml) wraps `TeleDisk-X.Y.Z-Setup.exe` and copies the original `TeleDisk-X.Y.Z-{Windows-x64,Linux-x64,macOS-Apple-Silicon,macOS-Intel}.zip` archives. It verifies each package against the GitHub SHA-256 digest and updates the permanent downloads and checksums under `desktop-latest`.
+
+Each link follows the highest published version available for that platform. Drafts and pre-releases are excluded. For late uploads or releases created with `GITHUB_TOKEN`, run **Update desktop ZIP downloads** from GitHub Actions or wait for the daily check.

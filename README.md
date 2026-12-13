@@ -5,7 +5,7 @@
   <a href="TeleDisk/README.md">Desktop guide</a> ·
   <a href="TeleDiskWeb/README.md">Web guide</a> ·
   <a href="TeleDiskAndroid/README.md">Android</a> ·
-  <a href="https://github.com/Fradiqueland/teledisk/releases/tag/v1.4.2">Release notes</a> ·
+  <a href="https://github.com/Fradiqueland/teledisk/releases/tag/desktop-latest">Desktop releases</a> ·
   <a href="https://github.com/Fradiqueland/teledisk/issues">Report an issue</a>
 </p>
 
@@ -15,15 +15,52 @@
 
 | Platform | Download | Getting started |
 | --- | --- | --- |
-| **Linux x64** | [Linux ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-Linux-x64.zip) | Extract the archive and run `bash Install-TeleDisk.sh`. |
-| **Windows x64** | [Windows installer](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-Setup.exe) | Run the installer. WinFsp is only needed to mount a drive. |
-| **Windows portable x64** | [Portable ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-Windows-x64.zip) | Extract all files and open `TeleDisk.exe`. Keep the `TeleDisk-data` folder. |
-| **macOS · Apple Silicon** | [Apple Silicon ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-macOS-Apple-Silicon.zip) | For M-series Macs. Extract and open `Install-TeleDisk.command`. |
-| **macOS · Intel** | [Intel ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-macOS-Intel.zip) | For Intel Macs. Extract and open `Install-TeleDisk.command`. |
+| **Linux x64** | [Linux ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-Linux-x64.zip) | Extract the archive and run `bash Install-TeleDisk.sh`. |
+| **Windows x64** | [Installer ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-Windows-Setup.zip) | Extract the ZIP and run the installer. WinFsp is only needed to mount a drive. |
+| **Windows portable x64** | [Portable ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-Windows-Portable.zip) | Extract all files and open `TeleDisk.exe`. Keep the `TeleDisk-data` folder. |
+| **macOS · Apple Silicon** | [Apple Silicon ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-macOS-Apple-Silicon.zip) | For M-series Macs. Extract and open `Install-TeleDisk.command`. |
+| **macOS · Intel** | [Intel ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-macOS-Intel.zip) | For Intel Macs. Extract and open `Install-TeleDisk.command`. |
 | **Web** | [Open TeleDisk Web](https://teledisk.antoniofradique.net/) | Use a browser or [host your own instance](TeleDiskWeb/README.md). |
 | **Android 10+** | [Download APK](https://github.com/Fradiqueland/teledisk/releases/download/android-latest/TeleDisk.apk) | [Background transfers](TeleDiskAndroid/README.md#background-transfers) · [Encrypted sync after restart](TeleDiskAndroid/README.md#encrypted-sync-after-restart) · [Android file manager](TeleDiskAndroid/README.md#use-the-android-file-manager) · [Check for updates](TeleDiskAndroid/README.md#check-for-updates) · 10 languages. |
 
-Desktop **1.4.2** is an evaluation release. [Check your download’s SHA-256 digest](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/SHA256SUMS.txt). Windows and macOS builds are unsigned, and the macOS builds are not notarized. Keep your system protections enabled.
+The desktop builds are available for evaluation. [Check your download’s SHA-256 digest](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/SHA256SUMS.txt). Windows and macOS builds are unsigned, and the macOS builds are not notarized. Keep your system protections enabled.
+
+<details>
+<summary>Copy permanent desktop ZIP links</summary>
+
+Each link downloads the latest published ZIP for its platform. You can bookmark it or use it as a redirect destination.
+
+**Windows installer (x64)**
+
+```text
+https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-Windows-Setup.zip
+```
+
+**Windows portable (x64)**
+
+```text
+https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-Windows-Portable.zip
+```
+
+**Linux (x64)**
+
+```text
+https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-Linux-x64.zip
+```
+
+**macOS (Apple Silicon)**
+
+```text
+https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-macOS-Apple-Silicon.zip
+```
+
+**macOS (Intel)**
+
+```text
+https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-macOS-Intel.zip
+```
+
+</details>
 
 ![Drive overview showing indexed storage, folders and a transfer in progress](.github/assets/drive.png)
 

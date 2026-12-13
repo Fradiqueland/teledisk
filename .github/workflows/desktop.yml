@@ -1,0 +1,85 @@
+name: TeleDisk Desktop 1.4.2
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/desktop.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare verified dependencies
+        shell: pwsh
+        run: |
+          New-Item -Type Directory runtime,prod,vendor
+          Copy-Item TeleDisk/package*.json prod
+          Push-Location prod
+          npm ci --omit=dev --omit=optional --ignore-scripts --no-audit
+          Pop-Location
+          foreach ($platform in 'win32-x64','darwin-x64','darwin-arm64','linux-x64') {
+            $name="electron-v45.7.0-$platform.zip"
+            curl.exe -fsSL --retry 3 "https://github.com/electron/electron/releases/download/v45.7.0/$name" -o "runtime/$name"
+          }
+          foreach ($platform in 'windows-amd64','osx-amd64','osx-arm64','linux-amd64') {
+            $name="rclone-v1.76.1-$platform.zip"
+            curl.exe -fsSL --retry 3 "https://downloads.rclone.org/v1.76.1/$name" -o "runtime/$name"
+          }
+          curl.exe -fsSL --retry 3 https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi -o vendor/winfsp.msi
+          curl.exe -fsSL --retry 3 https://raw.githubusercontent.com/winfsp/winfsp/v2.2/License.txt -o vendor/LICENSE-winfsp.txt
+          python TeleDisk/build/stream_mount.py runtime/stream.exe
+      - name: Build and verify all desktop packages
+        shell: pwsh
+        run: |
+          $env:TD_VENDOR="$PWD/vendor"
+          $env:TD_MODULES="$PWD/prod/node_modules"
+          python TeleDisk/build/windows.py
+          if ($LASTEXITCODE) { exit 1 }
+          python TeleDisk/build/unix.py
+          if ($LASTEXITCODE) { exit 1 }
+          Set-Location Distribuicao
+          $files=Get-ChildItem -File -Include *.zip,*.exe -Path ./* -Exclude *-Fonte.zip
+          if ($files.Count -ne 5) { throw 'Expected five packages' }
+          $files | ForEach-Object { (Get-FileHash $_).Hash.ToLower() + '  ' + $_.Name } | Set-Content -Encoding ascii SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop
+          path: |
+            Distribuicao/*.zip
+            !Distribuicao/*-Fonte.zip
+            Distribuicao/*.exe
+            Distribuicao/SHA256SUMS.txt
+  upload:
+    permissions:
+      contents: write
+    needs: package
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop
+      - name: Attach packages to draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          test "$(gh release view v1.4.2 --json isDraft --jq .isDraft)" = true
+          gh release upload v1.4.2 *.zip *.exe SHA256SUMS.txt

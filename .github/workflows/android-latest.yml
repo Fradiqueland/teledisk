@@ -66,8 +66,9 @@ jobs:
           source_tag="android-v$VERSION"
           gh release download "$source_tag" --pattern "TeleDisk-$VERSION.apk" --output TeleDisk.apk
           echo "${DIGEST#sha256:}  TeleDisk.apk" | sha256sum -c -
-          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$tools" verify --print-certs TeleDisk.apk > certs
+          tools="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          if [[ ! -x "$tools" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"; fi
+          "$tools" verify --print-certs TeleDisk.apk | tee certs
           grep -Fx 'Signer #1 certificate SHA-256 digest: ec91a3723c1a46c096e9c162d7c2e1f5a1e58216b89034a65d7125a7f8d9b11b' certs
           "$(dirname "$tools")/aapt" dump badging TeleDisk.apk > manifest
           grep -F "package: name='net.antoniofradique.teledisk'" manifest | grep -F "versionName='$VERSION'"

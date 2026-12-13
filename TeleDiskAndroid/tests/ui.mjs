@@ -42,13 +42,22 @@ try{
    pair.port1.onmessage=({data})=>{
      const m=JSON.parse(data)
      const respond=value=>pair.port1.postMessage(m.id+':ok:'+value)
+     if(m.op==='remember')window.authorized=JSON.parse(m.data)
+     if(m.op==='forget'){window.authorized=null;window.plan=null}
+     if(m.op==='bioAvailable')return respond(window.hasSensor?'yes':'')
+     if(m.op==='planEnroll')window.plan=JSON.parse(m.data)
      if(m.op==='resume'&&window.authorized)return respond(JSON.stringify(window.authorized))
      if(m.op==='planLoad'&&window.plan){
-       if(window.plan.owner!==m.data)return pair.port1.postMessage(m.id+':error:unsafe')
+       const request=JSON.parse(m.data)
+       if(window.plan.mode==='bio'&&!request.interactive)return respond(JSON.stringify({locked:true}))
+       if(window.plan.owner!==request.owner)return pair.port1.postMessage(m.id+':error:unsafe')
        return respond(JSON.stringify(window.plan))
      }
-     if(m.op==='planSave')window.plan=JSON.parse(m.data)
-     if(m.op==='treeClose')window.plan=null
+     if(m.op==='planSave'){
+       window.lastCheckpoint=JSON.parse(m.data)
+       window.plan={...window.plan,...window.lastCheckpoint}
+     }
+     if(['planForget','treeClose'].includes(m.op))window.plan=null
      if(m.op==='jobStatus')window.job=JSON.parse(m.data)
      if(m.op==='jobEnd')window.job=null
      if(m.op==='conditions')return respond(window.condition||'')
@@ -468,6 +477,91 @@ try{
  assert(await page.isVisible('#login'))
  assert.equal(await page.evaluate(()=>window.plan),null)
  console.log('Scheduled scan with no open session checks the saved owner, protects the login view and closes its connection')
+ // Start with a saved session, a protected catalog and an encrypted folder.
+ await page.reload()
+ await page.fill('[name=apiId]','12345')
+ await page.fill('[name=apiHash]','0'.repeat(32))
+ await page.fill('[name=phone]','+351900000000')
+ await page.check('[name=remember]')
+ await click('#login button')
+ await tools('protectIndex')
+ await page.fill('[name=pass]','catalog-fixture-5')
+ await page.fill('[name=repeat]','catalog-fixture-5')
+ await confirm()
+ await idle()
+ await click('#sync')
+ await page.check('[name=encrypt]')
+ await page.check('[name=persist]')
+ await confirm()
+ await page.fill('[name=pass]','folder-fixture-5')
+ await page.fill('[name=repeat]','folder-fixture-5')
+ await confirm()
+ const mode=k=>'[name=keyMode][value='+k+']'
+ assert(await page.isChecked(mode('memory')))
+ assert(await page.isDisabled(mode('bio')))
+ await page.check(mode('auto'))
+ await confirm()
+ await idle()
+ assert.equal(await page.evaluate(()=>window.plan.mode),'auto')
+ await page.evaluate(()=>{window.hasSensor=true})
+ for(const code of locales){
+   await page.selectOption('#lang',code)
+   await tools('keysTitle')
+   await action('keyMode')
+   assert(await page.isChecked(mode('auto')))
+   assert(await page.isEnabled(mode('bio')))
+   await page.setViewportSize({width:320,height:680})
+   assert(await page.locator('#dialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
+   await click('#cancel')
+   await idle()
+ }
+ await page.selectOption('#lang','pt')
+ await tools('keysTitle')
+ await action('keyMode')
+ await page.check(mode('bio'))
+ await confirm()
+ await idle()
+ assert.equal(await page.evaluate(()=>window.plan.mode),'bio')
+ const saved=await page.evaluate(()=>JSON.stringify({plan:window.plan,authorized:window.authorized,
+   savedDocs:window.cloud.docs.map(b=>[...b]),savedBlocks:window.cloud.blocks.map(b=>[...b])}))
+ await page.reload()
+ await page.waitForSelector('#login')
+ await page.evaluate(s=>{
+   const snapshot=JSON.parse(s)
+   window.plan=snapshot.plan;window.authorized=snapshot.authorized
+   window.cloud={docs:snapshot.savedDocs.map(b=>Uint8Array.from(b)),blocks:snapshot.savedBlocks.map(b=>Uint8Array.from(b))}
+   window.local='changed while asleep'
+   window.command('scheduled')
+ },saved)
+ await page.waitForFunction(()=>window.result==='skip')
+ assert.equal(await page.evaluate(()=>window.cloud.blocks.length),1)
+ await page.evaluate(()=>{window.plan.mode='auto';window.command('scheduled')})
+ await page.waitForFunction(()=>window.result==='ok')
+ assert(await page.isVisible('#login'))
+ assert.equal(await page.evaluate(()=>window.cloud.blocks.length),2)
+ assert.equal(await page.evaluate(()=>new TextDecoder().decode(window.cloud.docs.at(-1).slice(0,4))),'TDC1')
+ assert(!await page.evaluate(()=>new TextDecoder().decode(window.cloud.blocks.at(-1)).includes(window.local)))
+ assert(await page.evaluate(()=>window.lastCheckpoint.files&&window.lastCheckpoint.catalog&&
+   !window.lastCheckpoint.filePass&&!window.lastCheckpoint.catalogPass))
+ await page.evaluate(()=>{window.plan.filePass='';window.result=null;window.command('scheduled')})
+ await page.waitForFunction(()=>window.result==='idle')
+ assert.equal(await page.evaluate(()=>window.cloud.blocks.length),2)
+ console.log('Protected folder: explicit mode, ten languages, biometric gate, automatic encrypted sync and missing-key rejection passed')
+ await page.reload()
+ await page.fill('[name=apiId]','12345')
+ await page.fill('[name=apiHash]','0'.repeat(32))
+ await page.fill('[name=phone]','+351900000000')
+ await page.check('[name=remember]')
+ await click('#login button')
+ await tools('keysTitle')
+ await action('eraseKeys')
+ await click('#cancel')
+ assert(await page.isVisible('#tools'))
+ await tools('keysTitle')
+ await action('eraseKeys')
+ await confirm()
+ await page.waitForSelector('#login')
+ assert.equal(await page.evaluate(()=>window.authorized),null)
  assert.deepEqual(errors,[])
  console.log('Simulated Telegram transport, folder, encrypted upload, search, streamed download and sign-out passed')
 }finally{await browser.close()}

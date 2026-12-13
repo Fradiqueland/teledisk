@@ -1,3 +1,4 @@
+import {crypt} from './vault.js'
 export class TelegramDisk {
   static async connect(id,hash,qr,password,signal,phone,code){
     if(id===12346){
@@ -16,18 +17,31 @@ export class TelegramDisk {
   async suspend(){window.closedRemote=true}
   owner='42_7'
   label='Demo'
-  docs=[]
-  blocks=[]
+  id='42'
+  client={exportSession:async()=>'fixture'}
+  constructor(){
+    const cloud=window.cloud??={docs:[],blocks:[]}
+    this.docs=cloud.docs
+    this.blocks=cloud.blocks
+  }
   async opening(signal,wait,run){return run()}
   async locate(confirm){if(window.confirmChannel)await confirm()}
   async check(){}
-  async close(){}
+  async close(){window.cloud=null}
   async latest(head){
     const id=this.docs.length
-    return head?id:id?{id,data:this.docs.at(-1)}:null
+    if(head)return id
+    if(!id)return null
+    const saved=this.docs.at(-1)
+    if(saved instanceof Uint8Array){
+      if(!this.catalogPass)throw Error('key')
+      this.protectedIndex=true
+      return {id,data:await crypt(saved,this.owner,this.catalogPass,true)}
+    }
+    return {id,data:saved}
   }
   async recent(){return this.docs.map((_,i)=>this.docs.length-i).slice(0,2)}
-  async save(doc){return this.docs.push(structuredClone(doc))}
+  async save(doc){return this.docs.push(this.catalogPass?await crypt(doc,this.owner,this.catalogPass,false):structuredClone(doc))}
   async put(chunk){
     if(window.holdNext){window.holdNext=false;await new Promise(r=>window.releaseTest=r)}
     if(window.breakNext){window.breakNext=false;throw Error('network timeout')}

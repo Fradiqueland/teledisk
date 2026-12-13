@@ -18,11 +18,23 @@ import java.io.*;
 public final class DeviceChecks extends Instrumentation {
     private Context context;
     private static void check(boolean ok){if(!ok)throw new AssertionError();}
-    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    private String phase;
+    @Override public void onCreate(Bundle args){
+        super.onCreate(args);
+        phase=args.getString("bootTest","");
+        start();
+    }
     @Override public void onStart(){
         Bundle result=new Bundle();
         try{
             context=getTargetContext();
+            if(phase.equals("restore")){
+                check(context.getSystemService(UserManager.class).isUserUnlocked());
+                checkFolder();
+                result.putString("result","BOOT_KEYS_OK");
+                finish(Activity.RESULT_OK,result);
+                return;
+            }
             // The test emulator can expose its connection as cellular or Wi-Fi.
             context.getSharedPreferences("settings",0).edit().putString("transfer","{\"wifi\":false}").commit();
             checkDrive();
@@ -34,6 +46,7 @@ public final class DeviceChecks extends Instrumentation {
             checkPreview(a,"pdf");
             checkScreenOff();
             checkFolder();
+            if(phase.equals("prepare"))prepareBoot();
             runOnMainSync(a::finish);
             result.putString("result","NATIVE_CHECKS_OK");
             finish(Activity.RESULT_OK,result);
@@ -262,6 +275,33 @@ public final class DeviceChecks extends Instrumentation {
         check(!ks.containsAlias(TransferEngine.KEY)&&!ks.containsAlias(alias));
     }
 
+    // Only the disposable CI emulator restarts. The second invocation runs
+    // without an Activity and must recover both passwords with no prompt.
+    private void prepareBoot()throws Exception{
+        check(!context.getSharedPreferences("private",0).contains("body")&&!SyncPlan.exists(context));
+        Uri tree=DocumentsContract.buildTreeDocumentUri("test.folder","root");
+        JSONObject plan=new JSONObject().put("owner","42_7").put("tree",tree.toString())
+            .put("parent","/").put("path","/Sample").put("known",new JSONArray())
+            .put("files",true).put("catalog",true);
+        JSONObject request=new JSONObject().put("mode","auto").put("filePass","boot-file-test")
+            .put("catalogPass","boot-catalog-test");
+        plan.put("vault",SyncKeys.seal(plan,request,null));
+        java.lang.reflect.Method session=TransferEngine.class.getDeclaredMethod("session",String.class,String.class);
+        session.setAccessible(true);
+        session.invoke(TransferEngine.current,"remember",new JSONObject().put("owner","42_7").toString());
+        java.lang.reflect.Method store=SyncPlan.class.getDeclaredMethod("store",Context.class,Uri.class,JSONObject.class,boolean.class);
+        store.setAccessible(true);
+        store.invoke(null,context,tree,plan,false);
+        Class.forName("net.antoniofradique.teledisk.SyncWorker").getDeclaredMethod("schedule",Context.class,JSONObject.class).invoke(null,context,new JSONObject());
+        android.app.job.JobScheduler scheduler=context.getSystemService(android.app.job.JobScheduler.class);
+        for(int i=0;i<100;i++){
+            for(android.app.job.JobInfo info:scheduler.getAllPendingJobs())
+                if(info.getService().getClassName().endsWith("SystemJobService"))return;
+            Thread.sleep(100);
+        }
+        throw new AssertionError("Missing periodic job");
+    }
+
     private void checkFolder() throws Exception {
         File local=new File(context.getCacheDir(),"source.tmp");
         try(FileOutputStream out=new FileOutputStream(local)){out.write(new byte[]{1,2,3,4});}
@@ -286,6 +326,16 @@ public final class DeviceChecks extends Instrumentation {
         };
         FolderReader folder=new FolderReader(ContentResolver.wrap(mock));
         try{
+            if(phase.equals("restore")){
+                JSONObject cold=new JSONObject().put("owner","42_7").put("interactive",false);
+                JSONObject restored=new JSONObject(SyncPlan.restore(context,folder,cold,null));
+                check(restored.getString("filePass").equals("boot-file-test"));
+                check(restored.getString("catalogPass").equals("boot-catalog-test"));
+                check(new JSONArray(folder.scan()).length()==1);
+                Class.forName("net.antoniofradique.teledisk.SyncWorker").getDeclaredMethod("cancel",Context.class).invoke(null,context);
+                SyncPlan.clear(context);
+                return;
+            }
             check(folder.choose(DocumentsContract.buildTreeDocumentUri("test.folder","root")).equals("Sample"));
             check(new JSONArray(folder.scan()).length()==1);
             String b=folder.read("{\"id\":0,\"count\":4,\"offset\":0,\"end\":true}");

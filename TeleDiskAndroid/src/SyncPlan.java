@@ -53,7 +53,9 @@ final class SyncPlan {
         }
         JSONObject vault=previous==null?null:previous.optJSONObject("vault");
         if(enroll){
-            if(host==null||!host.visible)throw new IOException();
+            // The user may lock the screen during the initial copy after opting in.
+            // Only biometric enrollment needs the activity to remain visible.
+            if(host==null||("bio".equals(plan.optString("mode"))&&!host.visible))throw new IOException();
             vault=SyncKeys.seal(safe,plan,host);
         }
         if((vault!=null)!=(safe.getBoolean("files")||safe.getBoolean("catalog")))throw new IOException();

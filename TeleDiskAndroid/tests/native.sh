@@ -32,5 +32,30 @@ apksigner sign --ks out/development.jks --ks-pass pass:android "$tmp/offline.apk
 adb install -r "$tmp/offline.apk"
 adb shell pm grant net.antoniofradique.teledisk android.permission.POST_NOTIFICATIONS
 adb install -r "$tmp/checks.apk"
-adb shell am instrument -w net.antoniofradique.teledisk.checks/net.antoniofradique.teledisk.DeviceChecks | tee "$tmp/result"
+checkClass=net.antoniofradique.teledisk.checks/net.antoniofradique.teledisk.DeviceChecks
+phase=none
+if [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]; then
+  phase=prepare
+fi
+adb shell am instrument -w -e bootTest "$phase" "$checkClass" | tee "$tmp/result"
 grep -q NATIVE_CHECKS_OK "$tmp/result"
+if [[ "$phase" == prepare ]]; then
+  before=$(adb shell settings get global boot_count)
+  adb reboot
+  timeout 120 adb wait-for-device
+  for i in {1..120}; do
+    if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 && "$(adb shell settings get global boot_count)" != "$before" ]]; then break; fi
+    sleep 1
+  done
+  test "$(adb shell settings get global boot_count)" != "$before"
+  adb shell wm dismiss-keyguard
+  # Verify that WorkManager rescheduled the job before instrumentation starts.
+  for i in {1..60}; do
+    adb shell dumpsys jobscheduler > "$tmp/jobs"
+    if grep -F 'net.antoniofradique.teledisk/androidx.work.impl.background.systemjob.SystemJobService' "$tmp/jobs"; then break; fi
+    sleep 1
+  done
+  grep -qF 'net.antoniofradique.teledisk/androidx.work.impl.background.systemjob.SystemJobService' "$tmp/jobs"
+  adb shell am instrument -w -e bootTest restore "$checkClass" | tee "$tmp/boot"
+  grep -q BOOT_KEYS_OK "$tmp/boot"
+fi

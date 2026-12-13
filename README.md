@@ -21,7 +21,7 @@
 | **macOS · Apple Silicon** | [Apple Silicon ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-macOS-Apple-Silicon.zip) | For M-series Macs. Extract and open `Install-TeleDisk.command`. |
 | **macOS · Intel** | [Intel ZIP](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/TeleDisk-1.4.2-macOS-Intel.zip) | For Intel Macs. Extract and open `Install-TeleDisk.command`. |
 | **Web** | [Open TeleDisk Web](https://teledisk.antoniofradique.net/) | Use a browser or [host your own instance](TeleDiskWeb/README.md). |
-| **Android 10+** | [Download APK](https://github.com/Fradiqueland/teledisk/releases/download/android-latest/TeleDisk.apk) | [Background transfers](TeleDiskAndroid/README.md#background-transfers) · [Android file manager](TeleDiskAndroid/README.md#use-the-android-file-manager) · [Check for updates](TeleDiskAndroid/README.md#check-for-updates) · 10 languages. |
+| **Android 10+** | [Download APK](https://github.com/Fradiqueland/teledisk/releases/download/android-latest/TeleDisk.apk) | [Background transfers](TeleDiskAndroid/README.md#background-transfers) · [Encrypted sync after restart](TeleDiskAndroid/README.md#encrypted-sync-after-restart) · [Android file manager](TeleDiskAndroid/README.md#use-the-android-file-manager) · [Check for updates](TeleDiskAndroid/README.md#check-for-updates) · 10 languages. |
 
 Desktop **1.4.2** is an evaluation release. [Check your download’s SHA-256 digest](https://github.com/Fradiqueland/teledisk/releases/download/v1.4.2/SHA256SUMS.txt). Windows and macOS builds are unsigned, and the macOS builds are not notarized. Keep your system protections enabled.
 

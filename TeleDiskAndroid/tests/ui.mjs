@@ -60,7 +60,9 @@ try{
    await page.locator('#about a').evaluateAll(nodes=>nodes.forEach(a=>a.click()))
    await page.waitForFunction(()=>window.links.length>=19)
    const linked=await page.evaluate(()=>window.links.splice(0))
-   for(const url of destinations)assert(linked.includes(new URL(url).href),url)
+   const android='https://antoniofradique.net/teledisk-for-android'
+   assert(destinations.includes(android))
+   for(const url of destinations)assert.equal(linked.includes(new URL(url).href),url!==android,url)
    await click('#closeAbout')
    await click('.td-info')
    await click('.td-help a')

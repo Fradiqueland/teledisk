@@ -78,7 +78,7 @@ function showAuthor(){
  <aside>${creator(lang,{platform:'android'})}</aside>
  <a class="extra" href="https://github.com/Fradiqueland/teledisk/releases">GitHub · TeleDisk Releases ↗</a>
  <div class="center">${button('licenses',tr('Licenses','Licenças'),'','')}</div>
- <p class="center">TeleDisk Android · 0.1.0 preview</p>`
+ <p class="center">TeleDisk Android · 0.1.0</p>`
  $('#closeAbout').ariaLabel=T('cancel')
  $('#closeAbout').onclick=()=>about.close()
  $('#licenses').onclick=async()=>{
@@ -99,7 +99,7 @@ function render(){
  $('#author').onclick=showAuthor
 }
 function login(){
- main.innerHTML=`<section class="hero"><small>ANDROID · PREVIEW</small><h1>${T('tag')}</h1>
+ main.innerHTML=`<section class="hero"><small>ANDROID · 0.1.0</small><h1>${T('tag')}</h1>
  <p>${tr('Manage your files in a private Telegram channel.','Gere os teus ficheiros num canal privado do Telegram.')}</p></section>
  ${stored?`<section class="card stack">${button('resume',T('connect'),'connect','primary')}${button('forget',tr('Forget saved session','Esquecer sessão guardada'))}</section>`:
  `<form class="card" id="login"><h2>${T('connect')}</h2>
@@ -265,4 +265,3 @@ render()
 native('resume').then(value=>{if(value&&!controller&&!active){stored=true;render()}}).catch(()=>{
  stored=true;render();notice(T('restoreError'))
 })
-

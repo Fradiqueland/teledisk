@@ -78,7 +78,7 @@ try{
  await action('logout');await visible('form[data-form=login]');await p.evaluate(()=>document.querySelector('#toast').hidden=true);await screen('login')
  const late=p.waitForResponse('**/api.php?a=options');releaseOptions();await late
  await p.waitForFunction(()=>!!document.querySelector('[data-form=login]'))
- const editions=['windows','windows-portable','linux','mac-apple-silicon','mac-intel'].map(x=>'https://antoniofradique.net/teledisk-for-'+x)
+ const editions=['windows','windows-portable','linux','mac-apple-silicon','mac-intel','android'].map(x=>'https://antoniofradique.net/teledisk-for-'+x)
  const otherVersions=async()=>{
    const section=p.locator('.td-versions')
    await section.locator('summary').click()

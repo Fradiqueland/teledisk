@@ -1,4 +1,4 @@
-name: Android preview
+name: Android
 on:
   workflow_dispatch:
   push:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
-      - name: Build and verify the preview
+      - name: Build and verify the app
         run: |
           npm ci --prefix TeleDiskWeb --ignore-scripts --no-audit
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"

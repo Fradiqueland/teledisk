@@ -37,7 +37,8 @@ const editions=[
  ['portable',null,url('teledisk-for-windows-portable')],
  ['linux','Linux',url('teledisk-for-linux')],
  ['arm64','Mac · Apple Silicon',url('teledisk-for-mac-apple-silicon')],
- ['intel','Mac · Intel',url('teledisk-for-mac-intel')]
+ ['intel','Mac · Intel',url('teledisk-for-mac-intel')],
+ ['android','Android (APK)',url('teledisk-for-android')]
 ]
 export const destinations=Object.freeze([url(''),url(tutorial),...paths.map(url),...editions.map(e=>e[2])])
 function currentEdition(device){

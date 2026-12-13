@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-app=net.antoniofradique.teledisk.preview
-adb install out/*.apk
+app=net.antoniofradique.teledisk
+adb install out/TeleDisk-0.1.0.apk
 adb shell am start -W -n "$app/.MainActivity"
 dump() {
-  adb shell uiautomator dump /sdcard/preview.xml >/dev/null
-  adb exec-out cat /sdcard/preview.xml >out/ui.xml
+  adb shell uiautomator dump /sdcard/teledisk.xml >/dev/null
+  adb exec-out cat /sdcard/teledisk.xml >out/ui.xml
 }
 trap 'cat out/ui.xml || true; adb logcat -d -s AndroidRuntime:E chromium:E' ERR
 for i in {1..10}; do

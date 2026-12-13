@@ -22,6 +22,6 @@ test('All desktop messages, menus and native dialogs have 10 languages',()=>{
   for(const dest of destinations)assert.equal(html.includes('href="'+dest+'"'),!dest.endsWith('/teledisk-for-windows'));
  }
  assert.equal(guides.size,10);
- assert.deepEqual(destinations.slice(1).map(s=>new URL(s).pathname),['/teledisk-pdf-tutorial','/instagram','/facebook','/twitterx','/TikTok','/pinterest','/linkedin','/Spotify','/whatsapp','/telegram','/','/teledisk-for-windows','/teledisk-for-windows-portable','/teledisk-for-linux','/teledisk-for-mac-apple-silicon','/teledisk-for-mac-intel']);
+ assert.deepEqual(destinations.slice(1).map(s=>new URL(s).pathname),['/teledisk-pdf-tutorial','/instagram','/facebook','/twitterx','/TikTok','/pinterest','/linkedin','/Spotify','/whatsapp','/telegram','/','/teledisk-for-windows','/teledisk-for-windows-portable','/teledisk-for-linux','/teledisk-for-mac-apple-silicon','/teledisk-for-mac-intel','/teledisk-for-android']);
  assert.equal(destinations[11],'https://teledisk.antoniofradique.net/');
 });

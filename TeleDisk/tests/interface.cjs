@@ -88,7 +88,7 @@ async function run(){
    await $('#loginStart').uncheck();
    await page.waitForFunction(()=>!window.demo.options.autoStart);
    eq(await arg('options'),{autoStart:false},'Windows startup opt-out before login');
-   eq(await $('.welcome .td-versions a').count(),5,'other versions on login');
+   eq(await $('.welcome .td-versions a').count(),6,'other versions on login');
    await $('.welcome .td-versions summary').click();
    await $('.welcome .td-versions a').first().click();
    eq(await arg('creatorLink'),'https://teledisk.antoniofradique.net/','web on login');
@@ -192,7 +192,7 @@ async function run(){
      for(const locale of Object.keys(require('../renderer/locales').names)){
        await lang(locale);
        eq(await $('html').getAttribute('dir'),locale==='ar'?'rtl':'ltr','text direction');
-       eq(await $('.td-versions a').count(),5,'other editions');
+       eq(await $('.td-versions a').count(),6,'other editions');
        await $('.td-versions summary').click();
        eq(await $('.td-versions').evaluate(e=>e.open&&e.scrollWidth<=e.clientWidth+1),true,'versions fit '+locale);
        await $('.td-versions summary').click();
@@ -211,7 +211,7 @@ async function run(){
    }
    const allowed=require('../renderer/creator').destinations;
    const seen=new Set(),baseURL='https://antoniofradique.net/teledisk-for-';
-   const targets=['https://teledisk.antoniofradique.net/',...['windows','windows-portable','linux','mac-apple-silicon','mac-intel'].map(id=>baseURL+id)];
+   const targets=['https://teledisk.antoniofradique.net/',...['windows','windows-portable','linux','mac-apple-silicon','mac-intel','android'].map(id=>baseURL+id)];
    for(const [platform,arch,portable,local] of [['win32','x64',false,1],['win32','x64',true,2],['linux','x64',false,3],['darwin','arm64',false,4],['darwin','x64',false,5]]){
      await patch({platform,arch,portable});
      await $('.td-versions summary').click();

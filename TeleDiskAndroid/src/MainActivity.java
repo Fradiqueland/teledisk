@@ -1,4 +1,4 @@
-package net.antoniofradique.teledisk.preview;
+package net.antoniofradique.teledisk;
 
 import android.app.Activity;
 import android.content.Intent;

@@ -1,0 +1,40 @@
+name: Android preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'TeleDiskAndroid/src/**'
+      - 'TeleDiskAndroid/ui/**'
+      - 'TeleDiskAndroid/build.sh'
+      - 'TeleDiskAndroid/bundle.mjs'
+      - 'TeleDiskAndroid/AndroidManifest.xml'
+      - '.github/workflows/android.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Build and verify the preview
+        run: |
+          npm ci --prefix TeleDiskWeb --ignore-scripts --no-audit
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          bash TeleDiskAndroid/build.sh
+      - name: Make KVM available to the emulator
+        run: sudo chown "$USER" /dev/kvm
+      - name: Check the Android app and creator panel
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: bash TeleDiskAndroid/tests/smoke.sh

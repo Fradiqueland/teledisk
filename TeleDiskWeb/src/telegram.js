@@ -1,3 +1,4 @@
+const identity=typeof __TELEDISK_ANDROID__!=='undefined'&&__TELEDISK_ANDROID__?{deviceModel:'TeleDisk Android',appVersion:'0.1.0-preview'}:{deviceModel:'TeleDisk Web',appVersion:'1.0.0-beta.13'}
 import {openingReads} from './flood.js'
 import {ownedChannels} from './channels.js'
 import {sealed,crypt} from './vault.js'
@@ -11,7 +12,7 @@ export class TelegramDisk{
   static client(apiId,apiHash){
     if(!Number.isSafeInteger(apiId)||apiId<1||apiId>2147483647||!/^[a-f0-9]{32}$/i.test(apiHash))throw Error('invalid')
     const middlewares=[openingReads(()=>client.openingDrive),...networkMiddlewares.basic()]
-    const client=new TelegramClient({apiId,apiHash,network:{middlewares},storage:new MemoryStorage(),initConnectionOptions:{deviceModel:'TeleDisk Web',appVersion:'1.0.0-beta.13'}})
+    const client=new TelegramClient({apiId,apiHash,network:{middlewares},storage:new MemoryStorage(),initConnectionOptions:{...identity}})
     return client
   }
   static async signInPhone(client,phone,code,password,abortSignal){

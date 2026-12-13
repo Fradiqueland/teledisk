@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' wss://*.web.telegram.org; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>TeleDisk</title>
+<link rel="stylesheet" href="creator.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="client.js"></script>
+</head>
+<body>
+<header id="top"></header>
+<main id="main"><p>TeleDisk · Android</p><p>Update Android System WebView if this screen persists.</p></main>
+<input type="file" id="upload" multiple hidden>
+<dialog id="dialog"></dialog>
+<dialog id="about"></dialog>
+<section id="progress" hidden><span></span><progress max="1"></progress><button id="stop"></button></section>
+<div role="status" hidden id="notice"></div>
+</body></html>

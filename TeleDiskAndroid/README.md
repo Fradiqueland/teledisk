@@ -4,9 +4,17 @@
 
 Browse the same private Telegram channel as TeleDisk Desktop and Web. The app bundles its interface, Telegram client and catalog code inside the APK. It uses Android System WebView to run them and connects directly to Telegram over secure WebSockets. No TeleDisk Web account or PHP server is required.
 
+## Download the test APK
+
+[**Download TeleDisk 0.1.0 for Android**](https://github.com/Fradiqueland/teledisk/releases/download/android-v0.1.0-preview/TeleDisk-0.1.0-preview.apk) · [Release notes and SHA-256](https://github.com/Fradiqueland/teledisk/releases/tag/android-v0.1.0-preview)
+
+Open the download link on your phone or scan this QR code from another screen.
+
+<img src="../.github/assets/android-preview.png" width="196" alt="QR code for the Android preview APK on GitHub">
+
 ## Try it
 
-1. Use a current Android System WebView (Chromium 120 or newer). Install a preview built from this repository.
+1. Use a current Android System WebView (Chromium 120 or newer). Download the APK above and open it from Downloads.
 2. Open the **ⓘ** guide. Enter your own API ID and API hash from [Telegram](https://my.telegram.org/apps). Sign in by phone or use another device to scan the QR code. Telegram may also request your two-step verification password.
 3. Open an existing private TeleDisk channel or confirm creation of a new one. Test with disposable files first. Keep an independent backup and avoid editing the catalog from two devices at once.
 4. Create folders, search by name and select files using the Android document picker. Tap a file to download it. TeleDisk checks its size and any stored hashes before showing the system save dialog.
@@ -18,7 +26,7 @@ Tap **Antonio Fradique** or his photo on either screen for the shared author pan
 - The app requests Internet access. The Android file picker grants access to the documents you select.
 - Saving your Telegram authorization is optional. Android Keystore protects the encryption key. Anyone with access to your unlocked device can use the saved session. Use **Disconnect** to sign out and check active sessions in Telegram under **Settings → Devices**.
 - File encryption is optional for uploads. Catalog and file passphrases stay in memory. An unencrypted catalog exposes file names. A verified download uses temporary private storage, so allow space for the file and its final copy.
-- Keep the app in the foreground during transfers. This preview has no background sync, system drive mount or recovery editor. There is no Play Store release.
+- Keep the app in the foreground during transfers. This preview has no background sync, system drive mount or recovery editor. This test APK is distributed through GitHub Releases. There is no Play Store release.
 
 ## Build a local test APK
 

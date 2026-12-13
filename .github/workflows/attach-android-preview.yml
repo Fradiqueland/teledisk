@@ -1,0 +1,26 @@
+name: Attach verified Android preview
+on:
+  push:
+    branches: [publish/android-v0.1.0-preview]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify the original preview and upload to the draft
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=android-v0.1.0-preview
+          apk=TeleDisk-0.1.0-preview.apk
+          echo "e42fba606f36126dff47edb199dd8fad7eb8ee30978605c4625ca56eeb50b211  $apk" | sha256sum -c
+          sha256sum -c "$apk.sha256"
+          test "$(gh release view "$tag" --json isDraft,isPrerelease --jq '.isDraft and .isPrerelease')" = true
+          gh release upload "$tag" "$apk" "$apk.sha256"

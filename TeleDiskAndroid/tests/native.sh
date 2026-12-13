@@ -40,6 +40,20 @@ fi
 adb shell am instrument -w -e bootTest "$phase" "$checkClass" | tee "$tmp/result"
 grep -q NATIVE_CHECKS_OK "$tmp/result" || { adb logcat -d -s WM-SystemJobScheduler WM-WorkerWrapper AndroidRuntime:E; exit 1; }
 if [[ "$phase" == prepare ]]; then
+  # Ending instrumentation force-stops its target. Reopen normally once
+  # before reboot so Android can deliver the real BOOT_COMPLETED broadcast.
+  app=net.antoniofradique.teledisk
+  adb shell am start -W -n "$app/.MainActivity"
+  adb shell input keyevent KEYCODE_HOME
+  job="$app/androidx.work.impl.background.systemjob.SystemJobService"
+  for i in {1..30}; do
+    adb shell dumpsys jobscheduler > "$tmp/before"
+    if grep -F "$job" "$tmp/before"; then break; fi
+    sleep 1
+  done
+  adb shell dumpsys package "$app" | grep -E 'stopped=|enabledComponents|RescheduleReceiver|User 0:' || true
+  grep -i teledisk "$tmp/before" | head -15 || true
+  sleep 4
   before=$(adb shell settings get global boot_count)
   echo "Rebooting disposable emulator"
   adb reboot
@@ -50,17 +64,19 @@ if [[ "$phase" == prepare ]]; then
   done
   test "$(adb shell settings get global boot_count)" != "$before"
   adb shell wm dismiss-keyguard
+  adb shell dumpsys package "$app" | grep -E 'stopped=|enabledComponents|RescheduleReceiver|User 0:' || true
   # Verify that WorkManager rescheduled the job before instrumentation starts.
-  for i in {1..60}; do
+  for i in {1..100}; do
     adb shell dumpsys jobscheduler > "$tmp/jobs"
-    if grep -F 'net.antoniofradique.teledisk/androidx.work.impl.background.systemjob.SystemJobService' "$tmp/jobs"; then break; fi
+    if grep -F "$job" "$tmp/jobs"; then break; fi
     sleep 1
   done
-  grep -qF 'net.antoniofradique.teledisk/androidx.work.impl.background.systemjob.SystemJobService' "$tmp/jobs" || {
+  grep -qF "$job" "$tmp/jobs" || {
     grep -i teledisk "$tmp/jobs" || true
-    adb logcat -d | grep -Ei 'teledisk|WM-' | tail -60 || true
-    exit 1
+    adb logcat -d -b all | grep -i teledisk | tail -50 || true
+    adb shell dumpsys activity broadcasts | grep -i teledisk | head -25 || true
   }
   adb shell am instrument -w -e bootTest restore "$checkClass" | tee "$tmp/boot"
   grep -q BOOT_KEYS_OK "$tmp/boot"
+  grep -qF "$job" "$tmp/jobs"
 fi

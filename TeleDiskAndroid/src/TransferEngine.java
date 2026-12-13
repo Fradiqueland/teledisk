@@ -83,7 +83,7 @@ final class TransferEngine extends MutableContextWrapper {
     private int saving = -1;
 
     static volatile TransferEngine current;
-    MainActivity host;
+    volatile MainActivity host;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private volatile boolean destroyed;
     private boolean ready,service;
@@ -257,15 +257,16 @@ final class TransferEngine extends MutableContextWrapper {
                         case "treeScan":result=folders.scan();break;
                         case "treeRead":result=folders.read(arg);break;
                         case "treeClose":folders.clear();SyncPlan.clear(this);break;
-                        case "planSave":SyncPlan.save(this,folders.selected(),new JSONObject(arg));break;
+                        case "bioAvailable":result=SyncKeys.available(this)?"yes":"";break;
+                        case "planEnroll":
+                            if(scheduledJob!=null)throw new IOException();
+                            SyncPlan.save(this,folders.selected(),new JSONObject(arg),true,host);break;
+                        case "planSave":SyncPlan.save(this,folders.selected(),new JSONObject(arg),false,null);break;
                         case "planForget":SyncPlan.clear(this);break;
                         case "planLoad":
-                            if(SyncPlan.exists(this)){
-                                JSONObject plan=SyncPlan.load(this);
-                                if(!arg.equals(plan.getString("owner")))throw new IOException();
-                                folders.choose(Uri.parse(plan.getString("tree")));
-                                plan.remove("tree");result=plan.toString();
-                            }
+                            JSONObject request=new JSONObject(arg);
+                            if(scheduledJob!=null)request.put("interactive",false);
+                            result=SyncPlan.restore(this,folders,request,request.optBoolean("interactive")?host:null);
                             break;
                         case "remember": case "resume": case "forget": result=session(op,arg); break;
                         case "begin":
@@ -285,13 +286,14 @@ final class TransferEngine extends MutableContextWrapper {
         }catch(Exception ignored){}
     }
 
-    // Only the optional Telegram authorization is persisted. File and catalog passwords stay in memory.
+    // The session key is separate from the optional synchronization keys.
     private String session(String op,String arg)throws Exception{
         KeyStore store=KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
         android.content.SharedPreferences prefs=getSharedPreferences("private",MODE_PRIVATE);
         if(op.equals("forget")){
-            SyncWorker.cancel(this);SyncPlan.clear(this);prefs.edit().clear().commit();
+            SyncWorker.cancel(this);folders.clear();SyncPlan.clear(this);
+            if(!prefs.edit().clear().commit())throw new IOException();
             store.deleteEntry(KEY);
             return "";
         }

@@ -104,3 +104,8 @@ dialog form .field{min-width:0}
 #dialog .check{margin:12px 0;line-height:1.35}
 #dialog .check input{flex:0 0 19px}
 #progress button{max-width:48%;overflow-wrap:anywhere}
+.keyOptions{display:grid;gap:8px;margin:12px 0}
+.keyOptions label{display:flex;align-items:center;gap:12px;border:1px solid #d5e6df;padding:12px;border-radius:14px;cursor:pointer;font-size:14px;line-height:1.45}
+.keyOptions label:has(:checked){background:#e6f5ee;border-color:#07674e;color:#075e48}
+.keyOptions label:has(:disabled){opacity:.65;cursor:default}
+.keyOptions input{flex:0 0 19px;width:19px;height:19px;min-height:0;accent-color:#07674e;margin:0}

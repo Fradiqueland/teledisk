@@ -47,7 +47,8 @@ async function run(label,fn){
  try{await fn(controller.signal)}
  catch(e){
    if(e.name!=='AbortError'&&e.message!=='cancelled'){
-     const msg=['wifi','charging','offline','restricted'].includes(e.message)?mobile(e.message):
+     const msg=['planLoad','planEnroll','planSave','planForget','forget'].includes(e.message)?mobile('keyFailure'):
+       ['wifi','charging','offline','restricted'].includes(e.message)?mobile(e.message):
        ['tree','treeRead','treeScan'].includes(e.message)?mobile('treeError'):
        e.code==='EEXIST'?T('nameCollision'):e.code==='EINVAL'?T('invalid'):({remember:mobile('sessionError'),save:mobile('saveError'),resume:T('restoreError'),disconnect:mobile('sessions')})[e.message]
      if(/^(SESSION_REVOKED|SESSION_EXPIRED|AUTH_KEY_UNREGISTERED|AUTH_KEY_DUPLICATED|USER_DEACTIVATED)$/.test(e.text)){
@@ -170,7 +171,7 @@ function render(){
 function login(){
  main.innerHTML=`<section class="hero"><small>ANDROID · ${version}</small><h1>${T('tag')}</h1>
  <p>${mobile('intro')}</p></section>
- ${stored?`<section class="card stack">${button('resume',T('connect'),'connect','primary')}${button('forget',mobile('forget'))}</section>`:
+ ${stored?`<section class="card stack">${button('resume',T('connect'),'connect','primary')}${button('forget',mobile('forget'))}${button('eraseKeys',mobile('eraseKeys'),'trash','danger')}</section>`:
  `<form class="card" id="login"><h2>${T('connect')}</h2>
  <p>${mobile('credentials')} <a href="https://my.telegram.org/apps"><bdi>my.telegram.org/apps ${ic('external')}</bdi></a></p>
  ${field('apiId','API ID','text','','required inputmode="numeric" pattern="[0-9]{1,10}" autocomplete="off"')}
@@ -181,6 +182,7 @@ function login(){
  <p>${mobile('privacy')}</p>
  <button class="primary">${ic('connect')}${T('connect')}</button></form>`}`
  if(stored){
+   $('#eraseKeys').onclick=()=>run(mobile('eraseKeys'),eraseLocal)
    $('#resume').onclick=()=>run(T('connect'),async signal=>connect(JSON.parse(await native('resume')),signal,true))
    $('#forget').onclick=()=>run(T('disconnect'),async()=>{
      await ask(T('disconnect'),'<p>'+mobile('revoke')+'</p>')
@@ -200,9 +202,15 @@ function login(){
 }
 
 async function connect(data,signal,resume){
- let remote,qr,closing=false
+ let remote,qr,restored,closing=false
  try{
-   if(resume)remote=await TelegramDisk.resume(data,signal)
+   if(resume){
+     restored=await loadPlan(data.owner,true)
+     if(restored?.locked)throw Error('planLoad')
+     signal.throwIfAborted()
+     remote=await TelegramDisk.resume(data,signal)
+     applyCatalog(remote,restored)
+   }
    else{
      const closeQR=async()=>{if(qr){dlg.close();await qr;qr=null}}
      if(!data.phone){
@@ -243,7 +251,7 @@ async function connect(data,signal,resume){
    active=drive;remote=null;folder='/';drafts=[];render();await loadDrafts()
    if(resume){
      try{
-       watch=await loadPlan(active.remote.owner)
+       watch=restored
        if(watch){startTimer(watch);await native('schedule');render()}
      }catch{await stopSync();notice(mobile('treeError'))}
    }
@@ -254,9 +262,9 @@ async function connect(data,signal,resume){
 
 let view='files',watch
 const historyView=()=>view==='trash'||view==='version'
-const title=k=>['mount','unmount','verifyFile','discardDraft','transfers'].includes(k)?mobile(k):T(k)
-function choices(heading,actions){
- const result=ask(heading,'<div class="choices">'+actions.map(([key,icon])=>`<button type="submit" class="${key==='remove'?'danger':'soft'}" data-action="${key}">${ic(icon||key)}${esc(title(key))}</button>`).join('')+'</div><input type="hidden" name="choice">',null)
+const title=k=>['mount','unmount','verifyFile','discardDraft','transfers','keysTitle','keyMode','eraseKeys'].includes(k)?mobile(k):T(k)
+function choices(heading,actions,details=''){
+ const result=ask(heading,(details?'<p>'+esc(details)+'</p>':'')+'<div class="choices">'+actions.map(([key,icon])=>`<button type="submit" class="${['remove','eraseKeys'].includes(key)?'danger':'soft'}" data-action="${key}">${ic(icon||key)}${esc(title(key))}</button>`).join('')+'</div><input type="hidden" name="choice">',null)
  dlg.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>dlg.querySelector('[name=choice]').value=b.dataset.action)
  return result.then(v=>{if(!v.choice)throw Error('cancelled');return v.choice})
 }
@@ -373,16 +381,17 @@ function option(key,value){
 }
 async function settings(signal){
  const remote=active.remote
- const actions=[['transfers','sync'],[mounted()?'unmount':'mount','disk'],['exportIndex','download'],['importIndex','upload']]
+ const actions=[['transfers','sync'],['keysTitle','security'],[mounted()?'unmount':'mount','disk'],['exportIndex','download'],['importIndex','upload']]
  if(!remote.protectedIndex)actions.push(['protectIndex','security'])
  const action=await choices(T('settings'),actions)
  update(title(action))
+ if(action==='keysTitle')return manageKeys()
  if(action==='transfers'){
    const data=await ask(mobile('transfers'),Object.keys(defaults).map(k=>option(k,prefs[k])).join('')+
      '<p>'+mobile('scheduleHelp')+'</p>',T('save'))
    for(const k of Object.keys(defaults))prefs[k]=Boolean(data[k])
    if(!prefs.automatic&&watch)await stopSync()
-   if(!prefs.background&&watch?.persist){await native('planForget');watch.persist=false}
+   if(!prefs.background&&watch?.persist){await native('planForget');watch.persist=false;watch.mode='memory'}
    await native('configure',JSON.stringify({...prefs,watch:Boolean(watch)}))
    if(prefs.notify&&prefs.background)await native('notifyPermission','explicit')
    notice(T('done'));return
@@ -400,7 +409,7 @@ async function settings(signal){
  }
  if(action==='protectIndex'){
    const pass=await phrase(T(action),true,T('vaultNote'))
-   if(watch?.persist){await native('planForget');watch.persist=false}
+   if(watch?.persist){await native('planForget');watch.persist=false;watch.mode='memory'}
    remote.catalogPass=pass
    try{await active.change(idx=>idx.changed(),signal);remote.protectedIndex=true}
    catch(e){remote.catalogPass='';throw e}
@@ -419,12 +428,80 @@ async function stopSync(){
  await native('treeClose')
  render()
 }
-const snapshot=(drive,w)=>JSON.stringify({owner:drive.remote.owner,parent:w.parent,path:w.path,known:[...w.known]})
-async function loadPlan(owner){
- const raw=await native('planLoad',owner)
+const labels=()=>({title:mobile('keysTitle'),cancel:T('cancel')})
+const canPersist=()=>stored&&prefs.background&&prefs.automatic
+const protectedWatch=()=>Boolean(watch&&(watch.pass||active.remote.protectedIndex))
+function snapshot(drive,w){
+ return {owner:drive.remote.owner,parent:w.parent,path:w.path,known:[...w.known],
+   files:Boolean(w.pass),catalog:Boolean(drive.remote.protectedIndex)}
+}
+async function loadPlan(owner,interactive=false){
+ const raw=await native('planLoad',JSON.stringify({owner,interactive,...labels()}))
  if(!raw)return null
  const plan=JSON.parse(raw)
- return {...plan,persist:true,pass:'',started:true,known:new Map(plan.known)}
+ if(plan.locked)return {locked:true}
+ if(plan.owner!==owner||!Array.isArray(plan.known))throw Error('unsafe')
+ const {filePass='',catalogPass='',mode='plain',files=false,catalog=false}=plan
+ if(files!==Boolean(filePass)||catalog!==Boolean(catalogPass)||
+    (files||catalog)!==['bio','auto'].includes(mode)||(!interactive&&mode==='bio'))throw Error('unsafe')
+ return {owner,parent:plan.parent,path:plan.path,mode,persist:true,pass:filePass,catalogPass,
+   started:true,known:new Map(plan.known)}
+}
+function applyCatalog(remote,w){
+ if(w?.catalogPass){
+   remote.catalogPass=w.catalogPass
+   remote.protectedIndex=true
+   w.catalogPass=''
+ }
+}
+async function eraseLocal(){
+ await ask(mobile('eraseKeys'),'<p>'+esc(mobile('eraseWarning'))+'</p>',mobile('eraseKeys'))
+ if(watch)await stopSync()
+ await unmount()
+ await native('forget')
+ const old=active
+ active=null;stored=false;view='files';folder='/';page=0;drafts=[]
+ render()
+ if(old){
+   old.pending=null
+   old.remote.catalogPass=''
+   await old.remote.suspend().catch(()=>{})
+ }
+ notice(T('done'))
+}
+async function chooseProtection(selected='memory'){
+ const supported=await native('bioAvailable')==='yes'
+ const options=[['memory','memoryKey'],['auto','autoKey'],['bio','bioKey']]
+ const content='<div class="keyOptions">'+options.map(([id,text])=>
+   '<label><input type="radio" name="keyMode" value="'+id+'" '+(selected===id?'checked ':'')+
+   (id==='bio'&&!supported?'disabled ':'')+'required><span>'+esc(mobile(text))+'</span></label>').join('')+
+   '</div>'+(!supported?'<p>'+esc(mobile('bioMissing'))+'</p>':'')+'<p>'+esc(mobile('keyRisk'))+'</p>'
+ const {keyMode}=await ask(mobile('keysTitle'),content,T('save'))
+ if(!keyMode||keyMode==='bio'&&!supported)throw Error('cancelled')
+ return keyMode
+}
+async function saveMode(mode){
+ if(mode==='memory'){
+   if(watch.persist)await native('planForget')
+   watch.persist=false
+ }else{
+   if(!canPersist()||!protectedWatch())throw Error('unsafe')
+   await native('planEnroll',JSON.stringify({...snapshot(active,watch),mode,...labels(),
+     filePass:watch.pass,catalogPass:active.remote.catalogPass||''}))
+   watch.persist=true
+ }
+ watch.mode=mode
+ render()
+}
+async function manageKeys(){
+ const canEdit=canPersist()&&protectedWatch()
+ const actions=canEdit?[['keyMode','security']]:[]
+ actions.push(['eraseKeys','trash'])
+ const details=canEdit?mobile(({auto:'autoKey',bio:'bioKey'})[watch.mode]||'memoryKey'):mobile('keySetup')
+ const choice=await choices(mobile('keysTitle'),actions,details)
+ if(choice==='eraseKeys')return eraseLocal()
+ await saveMode(await chooseProtection(watch.mode||'memory'))
+ notice(T('done'))
 }
 function startTimer(w){
  clearInterval(w.timer)
@@ -439,7 +516,7 @@ async function scan(signal,scheduled=false,automatic=false){
    if(automatic&&await native('conditions','sync'))return
    await transfer('sync',controller,async()=>{
      await syncFolder(active,w,signal,(path,p)=>update(path,p),path=>ask(T('replace'),'<p>'+esc(path)+'</p>'))
-     if(w.persist)await native('planSave',snapshot(active,w))
+     if(w.persist)await native('planSave',JSON.stringify(snapshot(active,w)))
    },scheduled)
    render()
    notice(T('done')+' · '+w.path)
@@ -452,26 +529,28 @@ async function scan(signal,scheduled=false,automatic=false){
 }
 async function startSync(signal){
  const root=await native('tree')
+ let mode='memory'
  try{
    signal.throwIfAborted()
    const path=child(folder,root)
-   const eligible=stored&&prefs.background&&prefs.automatic&&!active.remote.protectedIndex
+   const eligible=canPersist()
    const confirm=ask(T('sync'),'<p>'+T('dest')+' · <bdi>'+esc(path)+'</bdi></p><p>'+mobile('syncHelp')+'</p>'+
-     check('encrypt','encrypt',false)+(eligible?option('persist',false):''))
-   if(eligible){
-     const encrypt=dlg.querySelector('[name=encrypt]'),persist=dlg.querySelector('[name=persist]')
-     encrypt.onchange=()=>{persist.disabled=encrypt.checked;if(encrypt.checked)persist.checked=false}
-   }
+     check('encrypt','encrypt',false)+(eligible?option('persist',false):'<p>'+esc(mobile('keySetup'))+'</p>'))
    const {encrypt,persist}=await confirm
    const pass=encrypt?await phrase(T('encrypt'),true):''
-   watch={parent:folder,path,pass,known:new Map(),persist:Boolean(eligible&&persist&&!encrypt)}
+   if(eligible&&persist)mode=pass||active.remote.protectedIndex?await chooseProtection():'plain'
+   watch={parent:folder,path,pass,known:new Map(),persist:mode==='plain',mode:mode==='plain'?'plain':'memory'}
  }catch(e){await native('treeClose');throw e}
  await scan(signal)
  if(!prefs.automatic){await stopSync();return}
  startTimer(watch)
  await native('schedule')
+ if(mode==='auto'||mode==='bio'){
+   // An interrupted prompt leaves only a running, memory-only watch.
+   await saveMode(mode)
+   notice(T('done')+' · '+mobile(mode==='bio'?'bioKey':'autoKey'))
+ }
 }
-
 // A worker can use a living session, or reopen only a separately authorized
 // watch. A cold scan never signs the visible user in or prompts for a secret.
 async function scheduledScan(){
@@ -493,16 +572,19 @@ async function scheduledScan(){
        if(!raw){outcome='idle';return}
        const session=JSON.parse(raw),w=await loadPlan(session.owner)
        if(!w){outcome='idle';return}
+       if(w.locked){outcome='skip';return}
        await transfer('sync',controller,async()=>{
          remote=await TelegramDisk.resume(session,signal)
          await remote.locate(async()=>false,signal)
          if(remote.owner!==w.owner)throw Error('unsafe')
+         applyCatalog(remote,w)
          const drive=new Drive(transferRemote(remote))
          await syncFolder(drive,w,signal,(path,p)=>update(path,p),()=>{throw Error('syncChanged')})
-         await native('planSave',snapshot(drive,w))
+         await native('planSave',JSON.stringify(snapshot(drive,w)))
        },true)
        outcome='ok'
      }catch(e){
+       if(e.message==='planLoad'){outcome='skip';throw e}
        if(!signal.aborted&&!networkError(e)&&!['wifi','charging'].includes(e.message)){
          outcome='idle';await native('treeClose')
        }

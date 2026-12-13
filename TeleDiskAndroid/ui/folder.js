@@ -49,7 +49,8 @@ export async function syncFolder(d,w,signal,progress,replace){
    const file=localFile(item,signal),old=d.index.get(item.path)
    progress(item.path,0)
    if(!file.size)await native('treeRead',JSON.stringify({id:item.id,count:0,offset:0,end:true}))
-   const same=await sameContent(file,old,signal,n=>progress(item.path,n/file.size))
+   const needsEncryption=w.pass&&old?.parts.some(p=>!p.seal)
+   const same=!needsEncryption&&await sameContent(file,old,signal,n=>progress(item.path,n/file.size))
    if(!same){
      if(old&&!w.started)await replace(item.path)
      if(!w.pass&&old?.parts.some(p=>p.seal))throw Error('key')

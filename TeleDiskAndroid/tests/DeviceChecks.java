@@ -207,6 +207,61 @@ public final class DeviceChecks extends Instrumentation {
         }finally{TeleDiskProvider.clear(context,reader);}
     }
 
+    // Exercise real Android Keystore with disposable credentials and a synthetic
+    // folder grant. Never overwrite an existing session on the test device.
+    private void checkSyncKeys(FolderReader folder)throws Exception{
+        check(!context.getSharedPreferences("private",0).contains("body")&&!SyncPlan.exists(context));
+        java.lang.reflect.Method session=TransferEngine.class.getDeclaredMethod("session",String.class,String.class);
+        session.setAccessible(true);
+        java.lang.reflect.Method store=SyncPlan.class.getDeclaredMethod("store",Context.class,Uri.class,JSONObject.class,boolean.class);
+        store.setAccessible(true);
+        Uri tree=folder.selected();
+        String owner="42_7",filePass="emulator-files-only",catalogPass="emulator-index-only";
+        JSONObject fields=new JSONObject().put("owner",owner).put("tree",tree.toString())
+            .put("parent","/").put("path","/Sample").put("known",new JSONArray())
+            .put("files",true).put("catalog",true);
+        JSONObject request=new JSONObject().put("mode","auto").put("filePass",filePass).put("catalogPass",catalogPass);
+        JSONObject vault=SyncKeys.seal(fields,request,null);
+        String alias=vault.getString("alias");
+        fields.put("vault",vault);
+        java.security.KeyStore ks=java.security.KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        try{
+            check(ks.getKey(alias,null).getEncoded()==null);
+            check(!vault.toString().contains(filePass)&&!vault.toString().contains(catalogPass));
+            session.invoke(TransferEngine.current,"remember",new JSONObject().put("owner",owner).toString());
+            // Only initial URI permission acquisition is synthetic in this test.
+            store.invoke(null,context,tree,fields,false);
+            JSONObject checkpoint=new JSONObject(fields.toString());
+            checkpoint.remove("vault");
+            SyncPlan.save(context,tree,checkpoint,false,null);
+            JSONObject cold=new JSONObject().put("owner",owner).put("interactive",false);
+            JSONObject opened=new JSONObject(SyncPlan.restore(context,folder,cold,null));
+            check(opened.getString("filePass").equals(filePass)&&opened.getString("catalogPass").equals(catalogPass));
+            check(!opened.has("vault")&&!opened.has("tree"));
+            try{SyncPlan.restore(context,folder,new JSONObject().put("owner","other"),null);throw new AssertionError();}
+            catch(IOException expected){}
+            for(String key:new String[]{"owner","tree","path","parent"}){
+                JSONObject changed=new JSONObject(fields.toString()).put(key,"wrong");
+                try{SyncKeys.open(context,changed,null,cold);throw new AssertionError();}
+                catch(java.security.GeneralSecurityException expected){}
+            }
+            JSONObject bio=new JSONObject(fields.toString());
+            bio.getJSONObject("vault").put("mode","bio");
+            store.invoke(null,context,tree,bio,false);
+            String locked=SyncPlan.restore(context,folder,cold,null);
+            check(new JSONObject(locked).getBoolean("locked")&&!locked.contains("Pass"));
+            try{SyncKeys.open(context,bio,null,cold);throw new AssertionError();}
+            catch(java.security.GeneralSecurityException expected){}
+            try{SyncPlan.save(context,tree,checkpoint.put("files",false),false,null);throw new AssertionError();}
+            catch(IOException expected){}
+            SyncPlan.clear(context);
+            check(!ks.containsAlias(alias)&&!SyncPlan.exists(context));
+            check(ks.containsAlias(TransferEngine.KEY));
+        }finally{session.invoke(TransferEngine.current,"forget","");}
+        check(!ks.containsAlias(TransferEngine.KEY)&&!ks.containsAlias(alias));
+    }
+
     private void checkFolder() throws Exception {
         File local=new File(context.getCacheDir(),"source.tmp");
         try(FileOutputStream out=new FileOutputStream(local)){out.write(new byte[]{1,2,3,4});}
@@ -239,6 +294,7 @@ public final class DeviceChecks extends Instrumentation {
             String last=folder.read("{\"id\":0,\"count\":1,\"offset\":3,\"end\":true}");
             check(Arrays.equals(Base64.decode(first,Base64.DEFAULT),new byte[]{1,2,3}));
             check(Arrays.equals(Base64.decode(last,Base64.DEFAULT),new byte[]{4}));
+            checkSyncKeys(folder);
             java.lang.reflect.Field field=TransferEngine.class.getDeclaredField("folders");
             field.setAccessible(true);
             field.set(TransferEngine.current,folder);

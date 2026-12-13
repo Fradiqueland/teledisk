@@ -8,7 +8,7 @@ import android.widget.FrameLayout;
 
 public final class MainActivity extends Activity {
     private TransferEngine engine;
-    boolean visible;
+    volatile boolean visible;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);

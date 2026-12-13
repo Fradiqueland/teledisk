@@ -114,6 +114,32 @@ def publish(release_id, path, checksum):
     print('Published', name, checksum, flush=True)
 
 
+def tutorial(folder, docs):
+    """Keep tutorial updates independent of the desktop version number."""
+    versions = {}
+    for path in docs.glob('TeleDisk PDF tutorial *.pdf'):
+        match = re.fullmatch(r'TeleDisk PDF tutorial ([0-9]+[.][0-9]+[.][0-9]+)[.]pdf', path.name)
+        if match and not path.is_symlink():
+            versions[tuple(map(int, match[1].split('.')))] = path
+    if not versions:
+        raise ValueError('Missing PDF tutorial')
+    version = max(versions)
+    source = versions[version]
+    data = source.read_bytes()
+    if not data.startswith(b'%PDF-') or b'%%EOF' not in data[-1024:]:
+        raise ValueError('Invalid PDF tutorial')
+    target = folder / 'TeleDisk-PDF-Tutorial.zip'
+    with zipfile.ZipFile(target, 'w') as archive:
+        info = zipfile.ZipInfo(source.name)
+        info.create_system = 3
+        info.external_attr = 0o100644 << 16
+        archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
+    with zipfile.ZipFile(target) as archive:
+        if archive.read(source.name) != data:
+            raise ValueError('Tutorial ZIP verification failed')
+    return target, '.'.join(map(str, version))
+
+
 def run(folder):
     releases = [json.loads(row) for row in gh('api', '--paginate', 'repos/{owner}/{repo}/releases?per_page=100',
                                              '--jq', '.[] | @json').splitlines()]
@@ -158,6 +184,11 @@ def run(folder):
         print(platform, tag, cached, flush=True)
         sums.append(f"{cached.removeprefix('sha256:')}  {name}\n")
         notes.append(f'| {platform} | [Download ZIP]({link}/{name}) | [{tag}]({base}/tag/{tag}) |')
+    guide, edition = tutorial(folder, Path('docs'))
+    checksum = digest(guide)
+    changes.append((guide, checksum))
+    sums.append(f"{checksum.removeprefix('sha256:')}  {guide.name}\n")
+    notes += ['', f'[TeleDisk PDF Tutorial · Download ZIP]({link}/{guide.name}) · Edition {edition}']
     manifest = folder / 'SHA256SUMS.txt'
     manifest.write_text(''.join(sums))
     changes.append((manifest, digest(manifest)))

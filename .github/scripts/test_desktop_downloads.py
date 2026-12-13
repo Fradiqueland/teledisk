@@ -43,6 +43,23 @@ class Downloads(unittest.TestCase):
             with self.assertRaises(ValueError):
                 downloads.package(copy, target, 'missing')
 
+    def test_latest_tutorial_keeps_original_pdf_and_stable_name(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            source = folder / 'TeleDisk PDF tutorial 1.10.0.pdf'
+            source.write_bytes(b'%PDF-1.4 current %%EOF')
+            (folder / 'TeleDisk PDF tutorial 1.9.9.pdf').write_bytes(b'old')
+            (folder / 'TeleDisk PDF tutorial 2.0.0-beta.pdf').write_bytes(b'draft')
+            target, version = downloads.tutorial(folder, folder)
+            self.assertEqual(version, '1.10.0')
+            self.assertEqual(target.name, 'TeleDisk-PDF-Tutorial.zip')
+            with zipfile.ZipFile(target) as archive:
+                self.assertEqual(archive.namelist(), [source.name])
+                self.assertEqual(archive.read(source.name), source.read_bytes())
+            source.write_bytes(b'invalid')
+            with self.assertRaises(ValueError):
+                downloads.tutorial(folder, folder)
+
     def test_failed_rename_restores_old_download(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'stable.zip'

@@ -6,6 +6,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'docs/TeleDisk PDF tutorial *.pdf'
       - .github/workflows/desktop-latest.yml
       - .github/scripts/desktop_downloads.py
       - .github/scripts/test_desktop_downloads.py
@@ -34,7 +35,7 @@ jobs:
           persist-credentials: false
       - name: Test release selection and ZIP packaging
         run: python3 -m unittest discover -s .github/scripts
-      - name: Verify and publish the five permanent desktop downloads
+      - name: Verify and publish desktop downloads and the PDF tutorial
         run: python3 .github/scripts/desktop_downloads.py
         env:
           GH_REPO: ${{ github.repository }}

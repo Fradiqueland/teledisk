@@ -20,15 +20,16 @@
 | **Windows portable x64** | [Portable ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-Windows-Portable.zip) | Extract all files and open `TeleDisk.exe`. Keep the `TeleDisk-data` folder. |
 | **macOS · Apple Silicon** | [Apple Silicon ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-macOS-Apple-Silicon.zip) | For M-series Macs. Extract and open `Install-TeleDisk.command`. |
 | **macOS · Intel** | [Intel ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-macOS-Intel.zip) | For Intel Macs. Extract and open `Install-TeleDisk.command`. |
+| **TeleDisk PDF Tutorial** | [Tutorial ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-PDF-Tutorial.zip) | Extract the PDF and select your language on the cover. The guide covers the desktop and web editions in 10 languages. |
 | **Web** | [Open TeleDisk Web](https://teledisk.antoniofradique.net/) | Use a browser or [host your own instance](TeleDiskWeb/README.md). |
 | **Android 10+** | [Download APK](https://github.com/Fradiqueland/teledisk/releases/download/android-latest/TeleDisk.apk) | [Background transfers](TeleDiskAndroid/README.md#background-transfers) · [Encrypted sync after restart](TeleDiskAndroid/README.md#encrypted-sync-after-restart) · [Android file manager](TeleDiskAndroid/README.md#use-the-android-file-manager) · [Check for updates](TeleDiskAndroid/README.md#check-for-updates) · 10 languages. |
 
 The desktop builds are available for evaluation. [Check your download’s SHA-256 digest](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/SHA256SUMS.txt). Windows and macOS builds are unsigned, and the macOS builds are not notarized. Keep your system protections enabled.
 
 <details>
-<summary>Copy permanent desktop ZIP links</summary>
+<summary>Copy permanent ZIP links</summary>
 
-Each link downloads the latest published ZIP for its platform. You can bookmark it or use it as a redirect destination.
+Each link downloads the latest published ZIP for that edition or tutorial. You can bookmark it or use it as a redirect destination.
 
 **Windows installer (x64)**
 
@@ -58,6 +59,12 @@ https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDi
 
 ```text
 https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-macOS-Intel.zip
+```
+
+**TeleDisk PDF Tutorial**
+
+```text
+https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-PDF-Tutorial.zip
 ```
 
 </details>

@@ -2,11 +2,20 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 app=net.antoniofradique.teledisk
-adb install out/TeleDisk-0.1.0.apk
+adb install out/TeleDisk-0.1.1.apk
 adb shell am start -W -n "$app/.MainActivity"
 dump() {
-  adb shell uiautomator dump /sdcard/teledisk.xml >/dev/null
-  adb exec-out cat /sdcard/teledisk.xml >out/ui.xml
+  for attempt in {1..5}; do
+    adb shell rm -f /sdcard/teledisk.xml
+    if adb shell uiautomator dump /sdcard/teledisk.xml >/dev/null &&
+       adb exec-out cat /sdcard/teledisk.xml >out/next.xml &&
+       grep -q '</hierarchy>' out/next.xml; then
+      mv out/next.xml out/ui.xml
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
 }
 trap 'cat out/ui.xml || true; adb logcat -d -s AndroidRuntime:E chromium:E' ERR
 for i in {1..10}; do
@@ -24,8 +33,11 @@ for n in ET.parse("out/ui.xml").iter("node"):
         break
 else: raise RuntimeError("Author button missing")
 PY
-sleep 1
-dump
+for attempt in {1..5}; do
+  sleep 1
+  dump
+  if grep -q 'AntonioFradique.net' out/ui.xml; then break; fi
+done
 grep -q 'AntonioFradique.net' out/ui.xml
 grep -q 'Instagram' out/ui.xml
 grep -q 'Other versions' out/ui.xml

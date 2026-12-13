@@ -1,18 +1,19 @@
+import {mobile,preferredLanguage} from './mobile.js'
 import QRCode from 'qrcode'
 import {creator,infoButton,showConnectionHelp} from '../../TeleDiskWeb/src/creator.js'
 import {TelegramDisk} from '../../TeleDiskWeb/src/telegram.js'
 import {Drive,child} from '../../TeleDiskWeb/src/drive.js'
 import {parentOf,baseOf} from '../../TeleDiskWeb/src/catalog.js'
-import {$,esc,ic,lang,language,T,bytes,field,check,opt,errorText} from '../../TeleDiskWeb/src/view.js'
+import {$,esc,ic,lang,langs,language,T,bytes,field,check,opt,errorText} from '../../TeleDiskWeb/src/view.js'
 import {native,writeBlock} from './native.js'
 
 const main=$('#main'), dlg=$('#dialog'), about=$('#about'), progress=$('#progress')
-const tr=(en,pt)=>lang==='pt'?pt:en
+
 const portrait='assets/antonio-fradique.webp'
-const author=()=>tr('About & links','Autor e ligações')
+const author=()=>mobile('about')
 const button=(id,label,icon='',cls='soft')=>`<button type="button" class="${cls}" id="${id}">${icon?ic(icon):''}${esc(label)}</button>`
 let active,controller,folder='/',timer,page=0,stored=false
-language(navigator.language.startsWith('pt')?'pt':'en',['en','pt'])
+language(preferredLanguage())
 
 function notice(text){
  clearTimeout(timer)
@@ -38,7 +39,7 @@ async function run(label,fn){
  try{await fn(controller.signal)}
  catch(e){
    if(e.name!=='AbortError'&&e.message!=='cancelled'){
-     const msg=({remember:T('rememberError'),save:tr('Could not save this file.','Não foi possível guardar o ficheiro.'),resume:T('restoreError'),disconnect:tr('Check active sessions in Telegram → Settings → Devices.','Confirma as sessões em Telegram → Definições → Dispositivos.')})[e.message]
+     const msg=({remember:T('rememberError'),save:mobile('saveError'),resume:T('restoreError'),disconnect:mobile('sessions')})[e.message]
      notice(msg||errorText(e))
    }
  }finally{
@@ -76,45 +77,62 @@ document.addEventListener('click',e=>{
 function showAuthor(){
  about.innerHTML=`<div class="bar"><h2>${author()}</h2>${button('closeAbout','', 'cancel','')}</div>
  <aside>${creator(lang,{platform:'android'})}</aside>
- <a class="extra" href="https://github.com/Fradiqueland/teledisk/releases">GitHub · TeleDisk Releases ↗</a>
- <div class="center">${button('licenses',tr('Licenses','Licenças'),'','')}</div>
- <p class="center">TeleDisk Android · 0.1.0</p>`
+ <a class="extra" href="https://github.com/Fradiqueland/teledisk/releases">GitHub · ${mobile('releases')} ↗</a>
+ <div class="center">${button('licenses',mobile('licenses'),'','')}</div>
+ <p class="center">TeleDisk Android · 0.1.1</p>`
  $('#closeAbout').ariaLabel=T('cancel')
  $('#closeAbout').onclick=()=>about.close()
  $('#licenses').onclick=async()=>{
    const text=await (await fetch('licenses.txt')).text()
    about.close()
-   await ask(tr('Licenses','Licenças'),'<pre>'+esc(text)+'</pre>',null).catch(()=>{})
+   await ask(mobile('licenses'),'<pre>'+esc(text)+'</pre>',null).catch(()=>{})
  }
  about.showModal()
 }
+function changeLanguage(event){
+ const form=$('#login')
+ const draft=form&&[...form.elements].filter(el=>el.name).map(el=>[el.name,el.value,el.checked])
+ const query=$('#query')?.value
+ language(event.target.value)
+ $('#notice').hidden=true
+ render()
+ if(draft){
+   const fields=$('#login').elements
+   for(const [name,value,checked] of draft){
+     fields[name].value=value
+     if(fields[name].type==='checkbox')fields[name].checked=checked
+   }
+   fields.method.dispatchEvent(new Event('change'))
+ }
+ if(query){$('#query').value=query;list()}
+}
 function render(){
- $('#top').innerHTML=`<img alt="" src="icon.png"><b>TeleDisk</b>${button('lang',lang==='en'?'PT':'EN','','')}${infoButton(lang)}
+ $('#top').innerHTML=`<img alt="" src="icon.png"><b>TeleDisk</b>${langs()}${infoButton(lang)}
  <button class="by" aria-label="${author()}"><img alt="Antonio Fradique" src="${portrait}"></button>`
  $('.by').onclick=showAuthor
  $('.td-info').onclick=()=>showConnectionHelp(lang)
- $('#lang').onclick=()=>{language(lang==='en'?'pt':'en',['en','pt']);render()}
+ $('#lang').onchange=changeLanguage
  if(active)files();else login()
  main.insertAdjacentHTML('beforeend',`<div class="center">${button('author','Antonio Fradique · '+author(),'external','')}</div>`)
  $('#author').onclick=showAuthor
 }
 function login(){
- main.innerHTML=`<section class="hero"><small>ANDROID · 0.1.0</small><h1>${T('tag')}</h1>
- <p>${tr('Manage your files in a private Telegram channel.','Gere os teus ficheiros num canal privado do Telegram.')}</p></section>
- ${stored?`<section class="card stack">${button('resume',T('connect'),'connect','primary')}${button('forget',tr('Forget saved session','Esquecer sessão guardada'))}</section>`:
+ main.innerHTML=`<section class="hero"><small>ANDROID · 0.1.1</small><h1>${T('tag')}</h1>
+ <p>${mobile('intro')}</p></section>
+ ${stored?`<section class="card stack">${button('resume',T('connect'),'connect','primary')}${button('forget',mobile('forget'))}</section>`:
  `<form class="card" id="login"><h2>${T('connect')}</h2>
- <p>${tr('Get your API credentials at','Obtém as tuas chaves em')} <a href="https://my.telegram.org/apps">my.telegram.org/apps ↗</a></p>
+ <p>${mobile('credentials')} <a href="https://my.telegram.org/apps"><bdi>my.telegram.org/apps ↗</bdi></a></p>
  ${field('apiId','API ID','text','','required inputmode="numeric" pattern="[0-9]{1,10}" autocomplete="off"')}
  ${field('apiHash','API hash','password','','required pattern="[0-9a-fA-F]{32}" autocomplete="off"')}
  ${opt('method',[['phone',T('phone')],['qr',T('qrLabel')]],'phone')}
- <div id="number">${field('phone','phone','tel','','required pattern="[+][1-9][0-9]{6,14}" placeholder="+351…" autocomplete="tel"')}</div>
- ${check('remember',tr('Stay connected on this device','Manter a sessão neste dispositivo'),false)}
- <p>${tr('TeleDisk gets access to your Telegram account. Files go directly to Telegram. Only save a session on a personal device.','O TeleDisk acede à tua conta Telegram. Os ficheiros vão diretamente para o Telegram. Guarda a sessão apenas num dispositivo pessoal.')}</p>
+ <div id="number">${field('phone','phone','tel','','required pattern="[+][1-9][0-9]{6,14}" placeholder="+…" autocomplete="tel"')}</div>
+ ${check('remember',mobile('stay'),false)}
+ <p>${mobile('privacy')}</p>
  <button class="primary">${ic('connect')}${T('connect')}</button></form>`}`
  if(stored){
    $('#resume').onclick=()=>run(T('connect'),async signal=>connect(JSON.parse(await native('resume')),signal,true))
    $('#forget').onclick=()=>run(T('disconnect'),async()=>{
-     await ask(T('disconnect'),'<p>'+tr('Remove this local session. Revoke access in Telegram → Devices.','Remove a sessão local. Revoga o acesso em Telegram → Dispositivos.')+'</p>')
+     await ask(T('disconnect'),'<p>'+mobile('revoke')+'</p>')
      await native('forget');stored=false;render()
    })
    return
@@ -209,7 +227,7 @@ function list(){
  rows.sort((a,b)=>a.type===b.type?baseOf(a.path).localeCompare(baseOf(b.path),lang):a.type==='dir'?-1:1)
  page=Math.max(0,Math.min(page,Math.ceil(rows.length/50)-1))
  const slice=rows.slice(page*50,page*50+50)
- $('#list').innerHTML=slice.map((n,i)=>`<button class="row" data-id="${i}">${ic(n.type==='dir'?'dir':'file')}<span>${esc(baseOf(n.path))}<small>${q?esc(parentOf(n.path))+' · ':''}${n.type==='dir'?idx.list(n.path).length:bytes(n.size)}</small></span>${n.parts?.[0]?.seal?ic('password'):''}${ic(n.type==='dir'?'chev':'download')}</button>`).join('')||`<p class="empty">${T(q?'noMatches':'empty')}</p>`
+ $('#list').innerHTML=slice.map((n,i)=>`<button class="row" data-id="${i}">${ic(n.type==='dir'?'dir':'file')}<span><bdi>${esc(baseOf(n.path))}</bdi><small>${q?esc(parentOf(n.path))+' · ':''}${n.type==='dir'?idx.list(n.path).length:bytes(n.size)}</small></span>${n.parts?.[0]?.seal?ic('password'):''}${ic(n.type==='dir'?'chev':'download')}</button>`).join('')||`<p class="empty">${T(q?'noMatches':'empty')}</p>`
  $('#list').onclick=e=>{
    const b=e.target.closest('button')
    if(!b)return

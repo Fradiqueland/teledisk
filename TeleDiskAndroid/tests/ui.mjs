@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 import {randomBytes} from 'node:crypto'
+import {languages,t} from '../../TeleDiskWeb/src/i18n.js'
 import {destinations} from '../../TeleDiskWeb/src/creator.js'
 const requireWeb=createRequire(new URL('../../TeleDiskWeb/package.json',import.meta.url))
 const {chromium}=requireWeb('playwright')
@@ -47,7 +48,29 @@ try{
  await page.waitForSelector('#login')
  await fits()
  await page.screenshot({path:'out/login.png',fullPage:true})
- for(const width of [320,390,640]){
+ const locales=Object.keys(languages)
+ assert.equal(locales.length,10)
+ assert.deepEqual(await page.locator('#lang option').allTextContents(),Object.values(languages))
+ await page.fill('[name=apiId]','12345')
+ await page.fill('[name=apiHash]','0'.repeat(32))
+ await page.fill('[name=phone]','+351900000000')
+ await page.check('[name=remember]')
+ await page.selectOption('[name=method]','qr')
+ for(const code of locales){
+   await page.selectOption('#lang',code)
+   assert.equal(await page.locator('html').getAttribute('dir'),code==='ar'?'rtl':'ltr')
+   assert.equal(await page.locator('html').getAttribute('lang'),code)
+   assert.equal(await page.textContent('#login h2'),t('connect',code))
+   assert.equal(await page.inputValue('[name=apiId]'),'12345')
+   assert.equal(await page.inputValue('[name=apiHash]'),'0'.repeat(32))
+   assert.equal(await page.inputValue('[name=phone]'),'+351900000000')
+   assert(await page.isChecked('[name=remember]'))
+   assert(await page.isHidden('#number'))
+   for(const width of [320,390,640]){
+     await page.setViewportSize({width,height:760})
+     await fits()
+   }
+   const width=code==='pt'?390:320
    await page.setViewportSize({width,height:760})
    await click('.by')
    await page.waitForSelector('.creator .credit img')
@@ -69,11 +92,15 @@ try{
    await click('.td-help button')
    await page.waitForFunction(()=>window.links.includes('https://my.telegram.org/apps'))
    await page.evaluate(()=>window.links=[])
-   await click('#lang')
+   assert.equal(await page.locator('#lang').inputValue(),code)
    await fits()
  }
  assert.deepEqual(errors,[])
- console.log('Production bundle, English/Portuguese, creator photo, 9 social links, 6 editions, PDF and guide passed')
+ await page.reload()
+ await page.waitForSelector('#login')
+ assert.equal(await page.inputValue('#lang'),'id')
+ await page.selectOption('#lang','en')
+ console.log('Production bundle, 10 languages, RTL, saved language, preserved form, creator photo, 9 social links, 6 editions, PDF and guide passed')
  mock=true
  await page.setViewportSize({width:375,height:812})
  await page.reload()
@@ -81,6 +108,12 @@ try{
  await page.fill('[name=apiHash]','0'.repeat(32))
  await page.fill('[name=phone]','+351900000000')
  await click('#login button')
+ for(const code of locales){
+   await page.selectOption('#lang',code)
+   assert.equal(await page.textContent('#mkdir'),t('folder',code))
+   assert.equal(await page.textContent('#add'),t('upload',code))
+   await fits()
+ }
  await click('#mkdir')
  await page.fill('[name=name]','Project files')
  await confirm()

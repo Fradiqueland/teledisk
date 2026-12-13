@@ -6,9 +6,10 @@ const {build}=requireWeb('esbuild')
 const out=process.argv[2]||'out/assets'
 const modules=resolve('../TeleDiskWeb/node_modules')
 mkdirSync(out,{recursive:true})
+const version=readFileSync('AndroidManifest.xml','utf8').match(/android:versionName="([^"]+)"/)[1]
 const result=await build({entryPoints:['ui/client.js'],bundle:true,format:'esm',target:'chrome120',
   nodePaths:[modules],outfile:out+'/client.js',minify:true,metafile:true,
-  define:{'__TELEDISK_ANDROID__':'true'}})
+  define:{'__TELEDISK_ANDROID__':'true','__TELEDISK_ANDROID_VERSION__':JSON.stringify(version)}})
 for(const name of ['index.html','style.css'])copyFileSync('ui/'+name,out+'/'+name)
 for(const name of ['mtcute.wasm','mtcute-simd.wasm'])copyFileSync(modules+'/@mtcute/wasm/'+name,out+'/'+name)
 copyFileSync('res/drawable-nodpi/icon.png',out+'/icon.png')

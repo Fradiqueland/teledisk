@@ -1,18 +1,24 @@
 # TeleDisk for Android
 
-**0.1.0** · Android 10 or later · English and Portuguese
+**0.1.1** · Android 10 or later · 10 languages
 
 Browse the same private Telegram channel as TeleDisk Desktop and Web. The app bundles its interface, Telegram client and catalog code inside the APK. It uses Android System WebView to run them and connects directly to Telegram over secure WebSockets. No TeleDisk Web account or PHP server is required.
 
+## Language
+
+Tap the globe at the top to switch languages. The first launch follows your device’s language preferences when supported. TeleDisk saves your choice on the device. Changing languages preserves the current folder, search and sign-in form.
+
+English · Português · Español · Français · हिन्दी · العربية · 中文 · বাংলা · Русский · Bahasa Indonesia
+
 ## Download the APK
 
-[**Download TeleDisk 0.1.0 for Android**](https://github.com/Fradiqueland/teledisk/releases/download/android-v0.1.0/TeleDisk-0.1.0.apk) · [Release notes and SHA-256](https://github.com/Fradiqueland/teledisk/releases/tag/android-v0.1.0)
+[**Download TeleDisk 0.1.1 for Android**](https://github.com/Fradiqueland/teledisk/releases/download/android-v0.1.1/TeleDisk-0.1.1.apk) · [Release notes and SHA-256](https://github.com/Fradiqueland/teledisk/releases/tag/android-v0.1.1)
 
 Open the download link on your phone or scan this QR code from another screen.
 
 <img src="../.github/assets/android.png" width="196" alt="QR code for the Android APK on GitHub">
 
-The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
+Install this APK over version 0.1.0 to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
 
 ## Getting started
 
@@ -38,7 +44,7 @@ Use Linux with Node.js 24, JDK 21, Python 3, zip and the Android SDK. Set `ANDRO
 npm ci --prefix TeleDiskWeb --ignore-scripts
 cd TeleDiskAndroid
 ./build.sh
-adb install -r out/TeleDisk-0.1.0.apk
+adb install -r out/TeleDisk-0.1.1.apk
 ```
 
 The build generates a local development signing key in `out/`. Keep it private for updates to your test installation. Builds signed with another key cannot update it. For release signing, set `TD_ANDROID_KEYSTORE` and `TD_ANDROID_PASSWORD_FILE` to paths outside the repository.

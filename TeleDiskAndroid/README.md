@@ -12,7 +12,7 @@ English · Português · Español · Français · हिन्दी · العر
 
 ## Download the APK
 
-[**Download TeleDisk 0.1.1 for Android**](https://github.com/Fradiqueland/teledisk/releases/download/android-v0.1.1/TeleDisk-0.1.1.apk) · [Release notes and SHA-256](https://github.com/Fradiqueland/teledisk/releases/tag/android-v0.1.1)
+[**Download the latest stable APK**](https://github.com/Fradiqueland/teledisk/releases/download/android-latest/TeleDisk.apk) · [Current version and SHA-256](https://github.com/Fradiqueland/teledisk/releases/tag/android-latest)
 
 Open the download link on your phone or scan this QR code from another screen.
 
@@ -48,6 +48,12 @@ adb install -r out/TeleDisk-0.1.1.apk
 ```
 
 The build generates a local development signing key in `out/`. Keep it private for updates to your test installation. Builds signed with another key cannot update it. For release signing, set `TD_ANDROID_KEYSTORE` and `TD_ANDROID_PASSWORD_FILE` to paths outside the repository.
+
+## Maintaining the permanent download
+
+Keep the `android-latest` release in place. Publish a stable release tagged `android-vX.Y.Z` with a signed `TeleDisk-X.Y.Z.apk` attached. The [download workflow](../.github/workflows/android-latest.yml) selects the highest published Android version, checks its digest, package name, version and signing certificate, then updates `TeleDisk.apk`. Drafts, pre-releases and desktop releases are excluded.
+
+The workflow runs on release events and checks daily for late uploads. If another workflow publishes with `GITHUB_TOKEN`, trigger **Update stable Android download** manually for an immediate refresh or wait for the daily check.
 
 ## Tests
 

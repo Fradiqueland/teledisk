@@ -31,6 +31,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            TeleDiskAndroid/*.gradle
+            TeleDiskAndroid/gradle.properties
       - name: Build and verify the app
         run: |
           npm ci --prefix TeleDiskWeb --ignore-scripts --no-audit

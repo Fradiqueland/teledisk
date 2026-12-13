@@ -126,7 +126,9 @@ public final class DeviceChecks extends Instrumentation {
             .put("previous","Back").put("next","Next").put("back","Close");
         ExecutorService worker=Executors.newSingleThreadExecutor();
         CompletableFuture<Boolean> done=new CompletableFuture<>();
-        Preview preview=new Preview(a,worker,f,done::complete);
+        FutureTask<Preview> create=new FutureTask<>(()->new Preview(a,worker,f,done::complete));
+        runOnMainSync(create);
+        Preview preview=create.get();
         try{
             runOnMainSync(()->{try{preview.show(options);}catch(Exception e){done.completeExceptionally(e);}});
             worker.submit(()->{}).get(15,TimeUnit.SECONDS);

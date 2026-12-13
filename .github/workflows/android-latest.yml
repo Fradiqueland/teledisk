@@ -1,0 +1,78 @@
+name: Update stable Android download
+
+on:
+  release:
+    types: [published, released, edited]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-latest.yml']
+  # Also catch late asset uploads and releases made by GITHUB_TOKEN.
+  schedule:
+    - cron: '27 4 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stable-android-download
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'android-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Find the highest published Android version with an APK
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -s . > releases.json
+          jq -er '
+            [ .[][] | select(.draft == false and .prerelease == false)
+              | select(.tag_name | test("^android-v[0-9]+[.][0-9]+[.][0-9]+$"))
+              | (.tag_name | ltrimstr("android-v")) as $v
+              | .assets[] | select(.name == ("TeleDisk-"+$v+".apk") and .state == "uploaded")
+              | {v: $v, digest: .digest} ]
+            | max_by(.v | split(".") | map(tonumber))
+            | select(.digest | test("^sha256:[0-9a-f]{64}$"))
+            | [.v, .digest] | @tsv
+          ' releases.json > selected
+          read -r version digest < selected
+          echo "Selected Android $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          if jq -e --arg digest "$digest" '
+            .[][] | select(.tag_name == "android-latest" and .draft == false)
+            | .assets[] | select(.name == "TeleDisk.apk" and .state == "uploaded" and .digest == $digest)
+          ' releases.json >/dev/null; then
+            echo "Stable download is current"
+          else
+            echo "update=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify the signed package and refresh the fixed URL
+        if: steps.source.outputs.update == 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.source.outputs.version }}
+          DIGEST: ${{ steps.source.outputs.digest }}
+        run: |
+          set -euo pipefail
+          source_tag="android-v$VERSION"
+          gh release download "$source_tag" --pattern "TeleDisk-$VERSION.apk" --output TeleDisk.apk
+          echo "${DIGEST#sha256:}  TeleDisk.apk" | sha256sum -c -
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$tools" verify --print-certs TeleDisk.apk > certs
+          grep -Fx 'Signer #1 certificate SHA-256 digest: ec91a3723c1a46c096e9c162d7c2e1f5a1e58216b89034a65d7125a7f8d9b11b' certs
+          "$(dirname "$tools")/aapt" dump badging TeleDisk.apk > manifest
+          grep -F "package: name='net.antoniofradique.teledisk'" manifest | grep -F "versionName='$VERSION'"
+          base="https://github.com/$GH_REPO/releases"
+          printf '[**Download TeleDisk for Android**](%s/download/android-latest/TeleDisk.apk)\n\nCurrent stable version: [%s](%s/tag/%s). Requires Android 10 or later.\n\nSHA-256 · `%s`\n' \
+            "$base" "$VERSION" "$base" "$source_tag" "${DIGEST#sha256:}" > notes.md
+          gh release upload android-latest TeleDisk.apk --clobber
+          gh release edit android-latest --draft=false --latest=false --notes-file notes.md

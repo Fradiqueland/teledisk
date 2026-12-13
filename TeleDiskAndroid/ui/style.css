@@ -101,3 +101,6 @@ a svg{vertical-align:middle}
 .bar h2,.status,dialog p{overflow-wrap:anywhere}
 dialog form .field{min-width:0}
 @media(max-width:350px){.entry .row>svg:first-child{width:32px;height:32px;padding:6px}.entry .row{font-size:13px}.tabs button{font-size:11px}}
+#dialog .check{margin:12px 0;line-height:1.35}
+#dialog .check input{flex:0 0 19px}
+#progress button{max-width:48%;overflow-wrap:anywhere}

@@ -1,5 +1,6 @@
 // The Android host transfers a private message port only to the bundled page.
-let reader,provider,drafts
+let reader,provider,drafts,controls
+export function onControl(fn){controls=fn}
 export function onProvider(fn,changed){provider=fn;drafts=changed}
 export function onRead(fn){reader=fn}
 let seq=0
@@ -9,6 +10,7 @@ const ready=new Promise(resolve=>{
    if(e.data!=='teleDisk'||e.ports.length!==1)return
    const port=e.ports[0]
    port.onmessage=({data})=>{
+     if(data.startsWith('control:')){controls?.(data.slice(8));return}
      if(data.startsWith('release:')){reader({id:data.slice(8),release:true});return}
      if(data==='drafts'){drafts?.();return}
      if(data.startsWith('provider:')){

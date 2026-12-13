@@ -15,7 +15,7 @@ cat > "$tmp/AndroidManifest.xml" <<'XML'
         android:targetPackage="net.antoniofradique.teledisk"/>
 </manifest>
 XML
-javac --release 11 -cp "$jar" -d "$tmp/target" src/*.java
+cp -R build/intermediates/javac/release/compileReleaseJavaWithJavac/classes/. "$tmp/target/"
 javac --release 11 -cp "$jar:$tmp/target" -d "$tmp/checks" tests/DeviceChecks.java
 d8 --lib "$jar" --classpath "$tmp/target" --min-api 29 --output "$tmp/dex" $(find "$tmp/checks" -name '*.class')
 aapt2 link -I "$jar" --manifest "$tmp/AndroidManifest.xml" -o "$tmp/base.apk"
@@ -23,6 +23,14 @@ aapt2 link -I "$jar" --manifest "$tmp/AndroidManifest.xml" -o "$tmp/base.apk"
 zipalign -f -p 4 "$tmp/base.apk" "$tmp/checks.apk"
 apksigner sign --ks out/development.jks --ks-pass pass:android "$tmp/checks.apk"
 if [[ "${1:-}" == --compile-only ]];then exit 0;fi
+# Replace only the Telegram transport in a development-only fixture, never the release.
+node tests/device.mjs "$tmp"
+cp build/outputs/apk/release/TeleDiskAndroid-release-unsigned.apk "$tmp/fixture.apk"
+(cd "$tmp" && zip -q fixture.apk assets/client.js)
+zipalign -f -p 4 "$tmp/fixture.apk" "$tmp/offline.apk"
+apksigner sign --ks out/development.jks --ks-pass pass:android "$tmp/offline.apk"
+adb install -r "$tmp/offline.apk"
+adb shell pm grant net.antoniofradique.teledisk android.permission.POST_NOTIFICATIONS
 adb install -r "$tmp/checks.apk"
 adb shell am instrument -w net.antoniofradique.teledisk.checks/net.antoniofradique.teledisk.DeviceChecks | tee "$tmp/result"
 grep -q NATIVE_CHECKS_OK "$tmp/result"

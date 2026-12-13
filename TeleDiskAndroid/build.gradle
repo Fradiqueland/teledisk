@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' version '8.10.1' }
+
+android {
+    namespace 'net.antoniofradique.teledisk'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        minSdk 29
+        targetSdk 36
+    }
+    sourceSets.main {
+        manifest.srcFile 'AndroidManifest.xml'
+        java.srcDirs = ['src']
+        res.srcDirs = ['res']
+        assets.srcDirs = ['out/bundled']
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+dependencies {
+    implementation 'androidx.work:work-runtime:2.10.1'
+}

@@ -30,6 +30,7 @@ public final class DeviceChecks extends Instrumentation {
             Activity a=startActivitySync(open);
             checkPreview(a,"image");
             checkPreview(a,"pdf");
+            checkScreenOff();
             runOnMainSync(a::finish);
             result.putString("result","NATIVE_CHECKS_OK");
             finish(Activity.RESULT_OK,result);
@@ -37,6 +38,65 @@ public final class DeviceChecks extends Instrumentation {
             result.putString("error",android.util.Log.getStackTraceString(failure));
             finish(Activity.RESULT_CANCELED,result);
         }
+    }
+
+    private String js(String script)throws Exception{
+        CompletableFuture<String> result=new CompletableFuture<>();
+        runOnMainSync(()->{
+            try{
+                java.lang.reflect.Field field=TransferEngine.class.getDeclaredField("web");
+                field.setAccessible(true);
+                android.webkit.WebView web=(android.webkit.WebView)field.get(TransferEngine.current);
+                web.evaluateJavascript(script,result::complete);
+            }catch(Exception e){result.completeExceptionally(e);}
+        });
+        return result.get(15,TimeUnit.SECONDS);
+    }
+    private void until(String expression)throws Exception{
+        for(int i=0;i<100;i++){
+            if("true".equals(js("Boolean("+expression+")")))return;
+            Thread.sleep(150);
+        }
+        throw new AssertionError(expression+" "+js("document.body.innerText.slice(-250)"));
+    }
+    private void shell(String command)throws Exception{
+        try(InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(getUiAutomation().executeShellCommand(command))){
+            while(in.read()!=-1){}
+        }
+    }
+    private void checkScreenOff()throws Exception{
+        until("document.querySelector('#login') && document.body.innerText.includes('emulator')");
+        js("(()=>{const f=document.querySelector('#login');f.apiId.value='12345';f.apiHash.value='0'.repeat(32);"+
+            "f.phone.value='+351900000000';f.requestSubmit()})()");
+        until("document.querySelector('#add')");
+        js("(()=>{window.holdNext=true;const u=document.querySelector('#upload'),d=new DataTransfer();"+
+            "d.items.add(new File([new Uint8Array(1050000)],'asleep.bin'));u.files=d.files;u.onchange({target:u})})()");
+        until("document.querySelector('#dialog .primary')");
+        js("document.querySelector('#dialog .primary').click()");
+        until("window.releaseTest");
+        for(int n=0;n<40&&TransferService.running==null;n++)Thread.sleep(150);
+        check(TransferService.running!=null);
+        runOnMainSync(()->TransferEngine.current.control("pause"));
+        until("document.querySelector('#pause').textContent==='Resume'");
+        try{
+            shell("input keyevent KEYCODE_SLEEP");
+            Thread.sleep(1500);
+            PowerManager power=context.getSystemService(PowerManager.class);
+            check(!power.isInteractive());
+            js("window.releaseTest()");
+            Thread.sleep(500);
+            check("true".equals(js("!document.querySelector('#progress').hidden")));
+            runOnMainSync(()->TransferEngine.current.control("resume"));
+            until("document.querySelector('.row')?.textContent.includes('asleep.bin') && document.querySelector('#progress').hidden");
+            check(!power.isInteractive());
+            for(int n=0;n<40&&TransferService.running!=null;n++)Thread.sleep(150);
+            check(TransferService.running==null);
+            // WorkManager uses the same port when the screen is off.
+            CompletableFuture<String> receipt=new CompletableFuture<>();
+            runOnMainSync(()->TransferEngine.current.scheduled(receipt));
+            String state=receipt.get(20,TimeUnit.SECONDS);
+            check(state.equals("idle")||state.equals("skip"));
+        }finally{shell("input keyevent KEYCODE_WAKEUP");shell("wm dismiss-keyguard");}
     }
 
     private void checkDrive() throws Exception {

@@ -22,6 +22,7 @@ final class FolderReader {
     private int current = -1;
     private final byte[] buffer = new byte[196608];
 
+    Uri selected(){return tree;}
     FolderReader(ContentResolver resolver) { this.resolver=resolver; }
 
     String choose(Uri uri) throws Exception {

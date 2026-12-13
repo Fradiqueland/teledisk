@@ -69,6 +69,8 @@ try{
      if(m.op==='link')window.links.push(m.data)
      if(m.op==='begin')window.chunks=[]
      if(m.op==='write')window.chunks.push(m.data)
+     if(m.op==='chooseSave')window.chosen=m.data
+     if(m.op==='saveTo')window.saved=window.chosen
      if(m.op==='save')window.saved=m.data
      pair.port1.postMessage(m.id+':ok:')
    }

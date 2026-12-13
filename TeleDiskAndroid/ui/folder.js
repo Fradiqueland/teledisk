@@ -1,3 +1,4 @@
+import {gate} from './transfer.js'
 import {child,syncStamp,sameContent} from '../../TeleDiskWeb/src/drive.js'
 import {keyOf} from '../../TeleDiskWeb/src/catalog.js'
 import {native} from './native.js'
@@ -8,6 +9,7 @@ function localFile(item,signal){
    const end=Math.min(limit,size),bytes=new Uint8Array(end-start)
    for(let offset=start;offset<end;){
      signal.throwIfAborted()
+   await gate()
      const count=Math.min(196608,end-offset)
      const raw=atob(await native('treeRead',JSON.stringify({id,offset,count,end:offset+count===size})))
      if(raw.length!==count)throw Error('corrupt')
@@ -43,6 +45,7 @@ export async function syncFolder(d,w,signal,progress,replace){
  for(const path of dirs)w.known.set(path,syncStamp(d.index.get(path)))
  for(const item of files){
    signal.throwIfAborted()
+   await gate()
    const file=localFile(item,signal),old=d.index.get(item.path)
    progress(item.path,0)
    if(!file.size)await native('treeRead',JSON.stringify({id:item.id,count:0,offset:0,end:true}))

@@ -26,7 +26,11 @@ export class TelegramDisk {
   }
   async recent(){return this.docs.map((_,i)=>this.docs.length-i).slice(0,2)}
   async save(doc){return this.docs.push(structuredClone(doc))}
-  async put(chunk){return this.blocks.push(chunk)}
+  async put(chunk){
+    if(window.holdNext){window.holdNext=false;await new Promise(r=>window.releaseTest=r)}
+    if(window.breakNext){window.breakNext=false;throw Error('network timeout')}
+    return this.blocks.push(chunk)
+  }
   async segment(pt,pos,length){return this.blocks[pt.msgId-1].slice(pos,pos+length)}
   async *get(pt){yield this.blocks[pt.msgId-1]}
 }

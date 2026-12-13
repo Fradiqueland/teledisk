@@ -1,3 +1,4 @@
+import {defaults,prefs,setup,progress as report,transfer,transferRemote,networkError,finishing,gate} from './transfer.js'
 import {destinations,edit,exportIndex,importIndex,media} from './tools.js'
 import {mount,mounted,publish,unmount,writable,providerChange} from './mount.js'
 import {syncFolder} from './folder.js'
@@ -28,6 +29,7 @@ function notice(text){
  timer=setTimeout(()=>$('#notice').hidden=true,5500)
 }
 function update(label,fraction){
+ report(label,fraction)
  $('#progress span').textContent=label
  if(fraction==null)$('#progress progress').removeAttribute('value')
  else $('#progress progress').value=fraction
@@ -45,7 +47,8 @@ async function run(label,fn){
  try{await fn(controller.signal)}
  catch(e){
    if(e.name!=='AbortError'&&e.message!=='cancelled'){
-     const msg=['tree','treeRead','treeScan'].includes(e.message)?mobile('treeError'):
+     const msg=['wifi','charging','offline','restricted'].includes(e.message)?mobile(e.message):
+       ['tree','treeRead','treeScan'].includes(e.message)?mobile('treeError'):
        e.code==='EEXIST'?T('nameCollision'):e.code==='EINVAL'?T('invalid'):({remember:mobile('sessionError'),save:mobile('saveError'),resume:T('restoreError'),disconnect:mobile('sessions')})[e.message]
      if(/^(SESSION_REVOKED|SESSION_EXPIRED|AUTH_KEY_UNREGISTERED|AUTH_KEY_DUPLICATED|USER_DEACTIVATED)$/.test(e.text)){
        notice(T('tgLost')+(stored?' · '+mobile('forget'):''))
@@ -216,7 +219,7 @@ async function connect(data,signal,resume){
    }
    signal.throwIfAborted()
    remote.requestPass=()=>phrase(T('unlockCatalog'))
-   const drive=new Drive(remote)
+   const drive=new Drive(transferRemote(remote))
    await remote.opening(signal,async(seconds,canRetry)=>{
      if(!canRetry)throw Error('tgWait')
      update('Telegram · '+seconds+' s')
@@ -238,6 +241,12 @@ async function connect(data,signal,resume){
      stored=true
    }
    active=drive;remote=null;folder='/';drafts=[];render();await loadDrafts()
+   if(resume){
+     try{
+       watch=await loadPlan(active.remote.owner)
+       if(watch){startTimer(watch);await native('schedule');render()}
+     }catch{await stopSync();notice(mobile('treeError'))}
+   }
  }finally{
    if(remote)await (resume?remote.suspend():remote.close()).catch(()=>{})
  }
@@ -245,7 +254,7 @@ async function connect(data,signal,resume){
 
 let view='files',watch
 const historyView=()=>view==='trash'||view==='version'
-const title=k=>['mount','unmount','verifyFile','discardDraft'].includes(k)?mobile(k):T(k)
+const title=k=>['mount','unmount','verifyFile','discardDraft','transfers'].includes(k)?mobile(k):T(k)
 function choices(heading,actions){
  const result=ask(heading,'<div class="choices">'+actions.map(([key,icon])=>`<button type="submit" class="${key==='remove'?'danger':'soft'}" data-action="${key}">${ic(icon||key)}${esc(title(key))}</button>`).join('')+'</div><input type="hidden" name="choice">',null)
  dlg.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>dlg.querySelector('[name=choice]').value=b.dataset.action)
@@ -343,7 +352,7 @@ async function manage(n,signal){
  if(action==='download'||action==='preview')return download(n,signal,action==='preview')
  if(action==='verifyFile'){
    const pass=n.parts.some(p=>p.seal)?await phrase(T('phrase')):''
-   await active.read(n,pass,()=>{},p=>update(baseOf(n.path),p),signal)
+   await transfer('download',controller,()=>active.read(n,pass,gate,p=>update(baseOf(n.path),p),signal))
    notice(T('done')+' · '+(n.sha256?'SHA-256 · '+n.sha256:bytes(n.size)))
    return
  }
@@ -359,12 +368,25 @@ async function manage(n,signal){
  notice(T('done'))
 }
 
+function option(key,value){
+ return '<label class="check"><input type="checkbox" name="'+key+'" '+(value?'checked':'')+'>'+esc(mobile(key))+'</label>'
+}
 async function settings(signal){
  const remote=active.remote
- const actions=[[mounted()?'unmount':'mount','disk'],['exportIndex','download'],['importIndex','upload']]
+ const actions=[['transfers','sync'],[mounted()?'unmount':'mount','disk'],['exportIndex','download'],['importIndex','upload']]
  if(!remote.protectedIndex)actions.push(['protectIndex','security'])
  const action=await choices(T('settings'),actions)
  update(title(action))
+ if(action==='transfers'){
+   const data=await ask(mobile('transfers'),Object.keys(defaults).map(k=>option(k,prefs[k])).join('')+
+     '<p>'+mobile('scheduleHelp')+'</p>',T('save'))
+   for(const k of Object.keys(defaults))prefs[k]=Boolean(data[k])
+   if(!prefs.automatic&&watch)await stopSync()
+   if(!prefs.background&&watch?.persist){await native('planForget');watch.persist=false}
+   await native('configure',JSON.stringify({...prefs,watch:Boolean(watch)}))
+   if(prefs.notify&&prefs.background)await native('notifyPermission','explicit')
+   notice(T('done'));return
+ }
  if(action==='mount'){
    const opts=await ask(mobile('mount'),'<p>'+mobile('mountHelp')+'</p>'+
      '<label class="check"><input type="checkbox" name="writable">'+mobile('write')+'</label><p>'+mobile('writeHelp')+'</p>')
@@ -378,6 +400,7 @@ async function settings(signal){
  }
  if(action==='protectIndex'){
    const pass=await phrase(T(action),true,T('vaultNote'))
+   if(watch?.persist){await native('planForget');watch.persist=false}
    remote.catalogPass=pass
    try{await active.change(idx=>idx.changed(),signal);remote.protectedIndex=true}
    catch(e){remote.catalogPass='';throw e}
@@ -387,36 +410,101 @@ async function settings(signal){
 }
 
 async function stopSync(){
- if(!watch)return
- clearInterval(watch.timer)
- watch.pass=''
- watch=null
+ if(watch){
+   clearInterval(watch.timer)
+   watch.pass=''
+   watch=null
+ }
+ await native('unschedule')
  await native('treeClose')
  render()
 }
-async function scan(signal){
+const snapshot=(drive,w)=>JSON.stringify({owner:drive.remote.owner,parent:w.parent,path:w.path,known:[...w.known]})
+async function loadPlan(owner){
+ const raw=await native('planLoad',owner)
+ if(!raw)return null
+ const plan=JSON.parse(raw)
+ return {...plan,persist:true,pass:'',started:true,known:new Map(plan.known)}
+}
+function startTimer(w){
+ clearInterval(w.timer)
+ w.timer=setInterval(()=>{
+   if(!prefs.automatic||watch!==w||controller||document.hidden||$('dialog[open]')||$('#query')?.value)return
+   run(T('sync'),signal=>scan(signal,false,true))
+ },300000)
+}
+async function scan(signal,scheduled=false,automatic=false){
  const w=watch
  try{
-   await syncFolder(active,w,signal,(path,p)=>update(path,p),path=>ask(T('replace'),'<p>'+esc(path)+'</p>'))
+   if(automatic&&await native('conditions','sync'))return
+   await transfer('sync',controller,async()=>{
+     await syncFolder(active,w,signal,(path,p)=>update(path,p),path=>ask(T('replace'),'<p>'+esc(path)+'</p>'))
+     if(w.persist)await native('planSave',snapshot(active,w))
+   },scheduled)
    render()
    notice(T('done')+' · '+w.path)
- }catch(e){await stopSync();throw e}
- finally{active.pending=null}
+ }catch(e){
+   if(!w.started||(!networkError(e)&&!signal.aborted&&!['wifi','charging'].includes(e.message))){
+     await stopSync()
+   }
+   throw e
+ }finally{active.pending=null}
 }
 async function startSync(signal){
  const root=await native('tree')
  try{
    signal.throwIfAborted()
    const path=child(folder,root)
-   const {encrypt}=await ask(T('sync'),'<p>'+T('dest')+' · <bdi>'+esc(path)+'</bdi></p><p>'+mobile('syncHelp')+'</p>'+check('encrypt','encrypt',false))
+   const eligible=stored&&prefs.background&&prefs.automatic&&!active.remote.protectedIndex
+   const {encrypt,persist}=await ask(T('sync'),'<p>'+T('dest')+' · <bdi>'+esc(path)+'</bdi></p><p>'+mobile('syncHelp')+'</p>'+
+     check('encrypt','encrypt',false)+(eligible?option('persist',false):''))
    const pass=encrypt?await phrase(T('encrypt'),true):''
-   watch={parent:folder,path,pass,known:new Map()}
+   watch={parent:folder,path,pass,known:new Map(),persist:Boolean(eligible&&persist&&!encrypt)}
  }catch(e){await native('treeClose');throw e}
  await scan(signal)
- watch.timer=setInterval(()=>{
-   if(!watch||controller||document.hidden||$('dialog[open]')||$('#query')?.value)return
-   run(T('sync'),scan)
- },300000)
+ if(!prefs.automatic){await stopSync();return}
+ startTimer(watch)
+ await native('schedule')
+}
+
+// A worker can use a living session, or reopen only a separately authorized
+// watch. A cold scan never signs the visible user in or prompts for a secret.
+async function scheduledScan(){
+ let outcome='retry'
+ try{
+   if(controller||$('dialog[open]'))return
+   if(!prefs.automatic||!prefs.background){outcome='idle';return}
+   if(await native('conditions','sync')){outcome='skip';return}
+   if(active&&!watch){outcome='idle';return}
+   await run(T('sync'),async signal=>{
+     if(active){
+       try{await scan(signal,true,true);outcome='ok'}
+       catch(e){if(!watch)outcome='idle';throw e}
+       return
+     }
+     let remote
+     try{
+       const raw=await native('resume')
+       if(!raw){outcome='idle';return}
+       const session=JSON.parse(raw),w=await loadPlan(session.owner)
+       if(!w){outcome='idle';return}
+       await transfer('sync',controller,async()=>{
+         remote=await TelegramDisk.resume(session,signal)
+         await remote.locate(async()=>false,signal)
+         if(remote.owner!==w.owner)throw Error('unsafe')
+         const drive=new Drive(transferRemote(remote))
+         await syncFolder(drive,w,signal,(path,p)=>update(path,p),()=>{throw Error('syncChanged')})
+         await native('planSave',snapshot(drive,w))
+       },true)
+       outcome='ok'
+     }catch(e){
+       if(!signal.aborted&&!networkError(e)&&!['wifi','charging'].includes(e.message)){
+         outcome='idle';await native('treeClose')
+       }
+       throw e
+     }finally{if(remote)await remote.suspend().catch(()=>{})}
+   })
+ }finally{await native('scheduledDone',outcome)}
 }
 
 $('#upload').onchange=e=>{
@@ -426,7 +514,7 @@ $('#upload').onchange=e=>{
  run(T('upload'),async signal=>{
    const opts=await ask(T('upload'),'<p>'+items.length+' · '+bytes(items.reduce((v,f)=>v+f.size,0))+'</p>'+check('encrypt','encrypt',false))
    const pass=opts.encrypt?await phrase(T('encrypt'),true):''
-   try{
+   try{await transfer('upload',controller,async()=>{
      for(const file of items){
        signal.throwIfAborted()
        const path=child(folder,file.name)
@@ -434,22 +522,26 @@ $('#upload').onchange=e=>{
        await active.upload(file,path,pass,p=>update(p===1?T('saveIndex'):file.name,p),signal)
      }
      notice(T('done'))
-   }finally{active.pending=null;render()}
+   })}finally{active.pending=null;render()}
  })
 }
 
 async function download(n,signal,preview=false){
  const pass=n.parts.some(p=>p.seal)?await phrase(T('phrase')):''
  try{
-   await native('begin')
-   await active.read(n,pass,writeBlock,p=>update(baseOf(n.path),p),signal)
-   signal.throwIfAborted()
-   await native('ready')
+   if(!preview)await native('chooseSave',baseOf(n.path))
+   await transfer('download',controller,async()=>{
+     await native('begin')
+     await active.read(n,pass,writeBlock,p=>update(baseOf(n.path),p),signal)
+     signal.throwIfAborted()
+     await native('ready')
+     finishing()
+     if(!preview)await native('saveTo')
+   })
    $('#stop').hidden=true
    if(preview)await native('preview',JSON.stringify({name:baseOf(n.path),kind:media(n.path),
      back:T('back'),previous:mobile('previous'),next:T('nextPage')}))
    else{
-     await native('save',baseOf(n.path))
      notice(T('done'))
    }
  }finally{await native('discard')}
@@ -464,6 +556,7 @@ window.goBack=()=>{
  else native('exit')
 }
 render()
+setup(scheduledScan).catch(()=>notice(T('error')))
 native('resume').then(value=>{if(value&&!controller&&!active){stored=true;render()}}).catch(()=>{
  stored=true;render();notice(T('restoreError'))
 })
@@ -517,7 +610,8 @@ onProvider(async req=>{
  providerBusy=true
  try{
    await run(req.name,async signal=>{
-     receipt=await providerChange(req,signal,p=>update(req.name,p))
+     const change=()=>providerChange(req,signal,p=>update(req.name,p))
+     receipt=req.action==='save'?await transfer('upload',controller,change):await change()
      render()
      notice(T('done')+' · '+req.name)
    })

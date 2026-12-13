@@ -3,3 +3,6 @@ out/
 *.jks
 *.keystore
 *.idsig
+.gradle/
+build/
+local.properties

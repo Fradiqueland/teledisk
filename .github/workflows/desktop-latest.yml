@@ -1,0 +1,41 @@
+name: Update desktop ZIP downloads
+on:
+  release:
+    types: [published, released, edited]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/desktop-latest.yml
+      - .github/scripts/desktop_downloads.py
+      - .github/scripts/test_desktop_downloads.py
+  # Catch late uploads and releases created with GITHUB_TOKEN.
+  schedule:
+    - cron: '37 4 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-zip-downloads
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: >-
+      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')) ||
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test release selection and ZIP packaging
+        run: python3 -m unittest discover -s .github/scripts
+      - name: Verify and publish the five permanent desktop downloads
+        run: python3 .github/scripts/desktop_downloads.py
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}

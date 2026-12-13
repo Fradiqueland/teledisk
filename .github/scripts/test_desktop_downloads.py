@@ -1,0 +1,57 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+import zipfile
+
+import desktop_downloads as downloads
+
+
+def release(version, **options):
+    files = [dict(name=f'TeleDisk-{version}-{suffix}', state='uploaded', digest='sha256:' + '1'*64)
+             for suffix, _, _ in downloads.PLATFORMS.values()]
+    return dict(dict(tag_name='v'+version, draft=False, prerelease=False, assets=files), **options)
+
+
+class Downloads(unittest.TestCase):
+    def test_numeric_order_and_partial_upload(self):
+        newest = release('1.10.0')
+        newest['assets'][0]['state'] = 'starter'
+        newest['assets'][1]['digest'] = None
+        found = downloads.select([release('1.9.9'), newest, release('1.2.0'),
+                                  release('3.0.0', draft=True), release('4.0.0', prerelease=True),
+                                  release('5.0.0', tag_name='android-v5.0.0')])
+        self.assertEqual([found[k][0] for k in downloads.PLATFORMS], ['v1.9.9']*2 + ['v1.10.0']*3)
+        with self.assertRaises(ValueError):
+            downloads.select([newest])
+
+    def test_installer_and_existing_archives(self):
+        with tempfile.TemporaryDirectory() as temp:
+            src = Path(temp) / 'TeleDisk-1.4.2-Setup.exe'
+            src.write_bytes(b'MZsample')
+            target = Path(temp) / 'installer.zip'
+            downloads.package(src, target, None)
+            checksum = downloads.digest(target)
+            with zipfile.ZipFile(target) as z:
+                self.assertEqual(z.namelist(), [src.name])
+                self.assertEqual(z.read(src.name), src.read_bytes())
+            downloads.package(src, target, None)
+            self.assertEqual(downloads.digest(target), checksum)
+            copy = target.with_name('copy.zip')
+            downloads.package(target, copy, src.name)
+            self.assertEqual(downloads.digest(copy), checksum)
+            with self.assertRaises(ValueError):
+                downloads.package(copy, target, 'missing')
+
+    def test_failed_rename_restores_old_download(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'stable.zip'
+            path.write_bytes(b'new')
+            old = dict(id=1, digest='old')
+            new = dict(id=2, digest=downloads.digest(path), state='uploaded')
+            listings = [{path.name: old}, {path.name+'.pending': new}]
+            with patch.object(downloads, 'gh'), patch.object(downloads, 'assets', side_effect=listings), \
+                 patch.object(downloads, 'update_asset', side_effect=[None, RuntimeError(), None]) as change:
+                with self.assertRaises(RuntimeError):
+                    downloads.publish(12, path, new['digest'])
+                change.assert_called_with(old, 'PATCH', '-f', 'name=stable.zip')

@@ -92,11 +92,14 @@ final class FolderReader {
             n+=k;
         }
         position+=n;
-        if(req.getBoolean("end")){
-            if(stream.read()!=-1)throw new IOException();
-            closeStream();
+        boolean last=req.getBoolean("end");
+        try{
+            if(last && stream.read()!=-1)throw new IOException();
+            return Base64.encodeToString(buffer,0,n,Base64.NO_WRAP);
+        }finally{
+            // closeStream wipes the buffer, so encode the final bytes first.
+            if(last)closeStream();
         }
-        return Base64.encodeToString(buffer,0,n,Base64.NO_WRAP);
     }
     void closeStream(){
         if(stream!=null)try{stream.close();}catch(IOException ignored){}

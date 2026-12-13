@@ -100,6 +100,10 @@ public final class DeviceChecks extends Instrumentation {
             check(new JSONArray(folder.scan()).length()==1);
             String b=folder.read("{\"id\":0,\"count\":4,\"offset\":0,\"end\":true}");
             check(Arrays.equals(Base64.decode(b,Base64.DEFAULT),new byte[]{1,2,3,4}));
+            String first=folder.read("{\"id\":0,\"count\":3,\"offset\":0,\"end\":false}");
+            String last=folder.read("{\"id\":0,\"count\":1,\"offset\":3,\"end\":true}");
+            check(Arrays.equals(Base64.decode(first,Base64.DEFAULT),new byte[]{1,2,3}));
+            check(Arrays.equals(Base64.decode(last,Base64.DEFAULT),new byte[]{4}));
         }finally{folder.clear();local.delete();}
     }
 

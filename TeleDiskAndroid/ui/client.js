@@ -152,10 +152,13 @@ function render(){
  $('.by').onclick=showAuthor
  $('.td-info').onclick=()=>showConnectionHelp(lang,{android:{
    start:mobile('setup'),keys:mobile('keys'),scan:mobile('scan'),
-   files:mobile('filesHelp'),session:mobile('sessionHelp')
+   files:mobile('filesHelp')+'<br><br>'+mobile('manageHelp'),session:mobile('sessionHelp')
  }})
  $('#lang').onchange=changeLanguage
- if(active)files();else login()
+ if(active){
+   if(active.index.get(folder)?.type!=='dir')folder='/'
+   files()
+ }else login()
  main.insertAdjacentHTML('beforeend',`<div class="center">${button('author','Antonio Fradique · '+author(),'external','')}</div>`)
  $('#author').onclick=showAuthor
 }
@@ -275,7 +278,7 @@ function files(){
  if($('#unmount'))$('#unmount').onclick=()=>run(mobile('unmount'),async()=>{await unmount();render()})
  $('#refresh').ariaLabel=T('refresh')
  $('#refresh').onclick=()=>run(T('refresh'),async()=>{
-   await active.refresh();if(active.index.get(folder)?.type!=='dir')folder='/';render()
+   await active.refresh();render()
  })
  $('#logout').onclick=()=>run(T('disconnect'),async()=>{
    await ask(T('disconnect')+'?')
@@ -390,7 +393,6 @@ async function scan(signal){
  const w=watch
  try{
    await syncFolder(active,w,signal,(path,p)=>update(path,p),path=>ask(T('replace'),'<p>'+esc(path)+'</p>'))
-   if(active.index.get(folder)?.type!=='dir')folder='/'
    render()
    notice(T('done')+' · '+w.path)
  }catch(e){await stopSync();throw e}

@@ -6,6 +6,7 @@ on:
     paths:
       - 'TeleDiskAndroid/src/**'
       - 'TeleDiskAndroid/ui/**'
+      - 'TeleDiskAndroid/tests/**'
       - 'TeleDiskAndroid/build.sh'
       - 'TeleDiskAndroid/bundle.mjs'
       - 'TeleDiskAndroid/AndroidManifest.xml'
@@ -37,4 +38,4 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          script: bash TeleDiskAndroid/tests/smoke.sh
+          script: bash TeleDiskAndroid/tests/smoke.sh && bash TeleDiskAndroid/tests/native.sh

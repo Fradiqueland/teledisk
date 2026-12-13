@@ -21,7 +21,34 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net";
     private static final String PAGE = ORIGIN + "/index.html";
-    private static final int OPEN = 10, SAVE = 11;
+    private static final int OPEN = 10, SAVE = 11, TREE = 12;
+    private int selecting = -1;
+    private FolderReader folders;
+    private Preview preview;
+    private final ConcurrentMap<Integer,CompletableFuture<String>> reads=new ConcurrentHashMap<>();
+    private final java.util.concurrent.atomic.AtomicInteger tickets=new java.util.concurrent.atomic.AtomicInteger();
+    private final TeleDiskProvider.Reader reader=this::readRange;
+
+    private byte[] readRange(String document,long offset,int count) throws Exception {
+        int ticket=tickets.incrementAndGet();
+        CompletableFuture<String> future=new CompletableFuture<>();
+        reads.put(ticket,future);
+        try{
+            String request=new JSONObject().put("ticket",ticket).put("id",document)
+                .put("offset",offset).put("count",count).toString();
+            runOnUiThread(()->{
+                if(port==null || !reads.containsKey(ticket)){future.cancel(false);return;}
+                port.postMessage(new WebMessage("read:"+request));
+            });
+            return Base64.decode(future.get(30,TimeUnit.SECONDS),Base64.DEFAULT);
+        }finally{reads.remove(ticket);}
+    }
+
+    private void unmount(){
+        TeleDiskProvider.clear(this,reader);
+        for(CompletableFuture<String> request:reads.values())request.cancel(false);
+    }
+
     private static final String KEY = "teledisk-session";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ExecutorService updates = Executors.newSingleThreadExecutor();
@@ -49,6 +76,7 @@ public final class MainActivity extends Activity {
             });
             root.requestApplyInsets();
         }
+        folders=new FolderReader(getContentResolver());
         temp = new File(getCacheDir(),"download.part");
         temp.delete();
         WebSettings settings = web.getSettings();
@@ -126,6 +154,12 @@ public final class MainActivity extends Activity {
             JSONObject m=new JSONObject(message);
             int id=m.getInt("id");
             String op=m.getString("op"), arg=m.optString("data","");
+            if(op.equals("range")){
+                CompletableFuture<String> request=reads.get(id);
+                if(request!=null)request.complete(arg);
+                return;
+            }
+            if(op.equals("unmount")){unmount();reply(id,true,"");return;}
             if(op.equals("link")){ reply(id,browse(Uri.parse(arg)),""); return; }
             if(op.equals("exit")){ moveTaskToBack(true); return; }
             if(op.equals("update")){
@@ -133,6 +167,23 @@ public final class MainActivity extends Activity {
                     try{reply(id,true,UpdateCheck.fetch());}
                     catch(IOException | RuntimeException e){reply(id,false,"update");}
                 });
+                return;
+            }
+            if(op.equals("tree")){
+                if(selecting!=-1){reply(id,false,"busy");return;}
+                selecting=id;
+                try{
+                    Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivityForResult(picker,TREE);
+                }catch(Exception e){selecting=-1;reply(id,false,"tree");}
+                return;
+            }
+            if(op.equals("preview")){
+                try{
+                    preview=new Preview(this,worker,temp,ok->{preview=null;reply(id,ok,ok?"":"streamUnavailable");});
+                    preview.show(new JSONObject(arg));
+                }catch(Exception e){if(preview!=null)preview.dismiss();preview=null;reply(id,false,"streamUnavailable");}
                 return;
             }
             if(saving!=-1){reply(id,false,"busy");return;}
@@ -149,6 +200,14 @@ public final class MainActivity extends Activity {
                 try {
                     String result="";
                     switch(op){
+                        case "mount":
+                            if(isDestroyed())throw new IOException();
+                            TeleDiskProvider.publish(this,arg,reader);
+                            if(isDestroyed())unmount();
+                            break;
+                        case "treeScan":result=folders.scan();break;
+                        case "treeRead":result=folders.read(arg);break;
+                        case "treeClose":folders.clear();break;
                         case "remember": case "resume": case "forget": result=session(op,arg); break;
                         case "begin":
                             clearTemp();
@@ -196,7 +255,15 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==OPEN && chooser!=null){
+        if(request==TREE && selecting!=-1){
+            int id=selecting;selecting=-1;
+            Uri uri=data==null?null:data.getData();
+            if(result!=RESULT_OK || uri==null){reply(id,false,"cancelled");return;}
+            worker.execute(()->{
+                try{reply(id,true,folders.choose(uri));}
+                catch(Exception e){reply(id,false,"tree");}
+            });
+        }else if(request==OPEN && chooser!=null){
             List<Uri> uris=new ArrayList<>();
             if(result==RESULT_OK && data!=null){
                 if(data.getClipData()!=null){
@@ -233,7 +300,10 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed(){web.evaluateJavascript("window.goBack?.()",null);}
     @Override protected void onDestroy(){
+        unmount();
+        if(preview!=null)preview.dismiss();
         if(port!=null){port.close();port=null;}
+        worker.execute(folders::clear);
         worker.execute(this::clearTemp);worker.shutdown();
         updates.shutdownNow();
         web.destroy();super.onDestroy();

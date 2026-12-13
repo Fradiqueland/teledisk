@@ -1,4 +1,6 @@
 // The Android host transfers a private message port only to the bundled page.
+let reader
+export function onRead(fn){reader=fn}
 let seq=0
 const waiting=new Map()
 const ready=new Promise(resolve=>{
@@ -6,6 +8,12 @@ const ready=new Promise(resolve=>{
    if(e.data!=='teleDisk'||e.ports.length!==1)return
    const port=e.ports[0]
    port.onmessage=({data})=>{
+     if(data.startsWith('read:')){
+       const request=JSON.parse(data.slice(5))
+       Promise.resolve().then(()=>reader(request)).then(encode,()=>null)
+         .then(bytes=>port.postMessage(JSON.stringify({id:request.ticket,op:'range',data:bytes||''})))
+       return
+     }
      const [,id,status,value]=data.match(/^(\d+):(ok|error):([\s\S]*)$/)||[]
      const request=waiting.get(+id)
      if(!request)return
@@ -25,11 +33,14 @@ export async function native(op,data=''){
    port.postMessage(JSON.stringify({id,op,data}))
  })
 }
+function encode(part){
+ let binary=''
+ for(let p=0;p<part.length;p+=8192)binary+=String.fromCharCode(...part.subarray(p,p+8192))
+ return btoa(binary)
+}
 export async function writeBlock(bytes){
  for(let off=0;off<bytes.length;off+=196608){
    const part=bytes.subarray(off,off+196608)
-   let binary=''
-   for(let p=0;p<part.length;p+=8192)binary+=String.fromCharCode(...part.subarray(p,p+8192))
-   await native('write',btoa(binary))
+   await native('write',encode(part))
  }
 }

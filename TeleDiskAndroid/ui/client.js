@@ -1,3 +1,6 @@
+import {destinations,edit,exportIndex,importIndex,media} from './tools.js'
+import {mount,mounted,publish,unmount} from './mount.js'
+import {syncFolder} from './folder.js'
 import {mobile,preferredLanguage} from './mobile.js'
 import {apkUrl,stableVersion,newer} from './update.js'
 import QRCode from 'qrcode'
@@ -41,7 +44,8 @@ async function run(label,fn){
  try{await fn(controller.signal)}
  catch(e){
    if(e.name!=='AbortError'&&e.message!=='cancelled'){
-     const msg=({remember:mobile('sessionError'),save:mobile('saveError'),resume:T('restoreError'),disconnect:mobile('sessions')})[e.message]
+     const msg=['tree','treeRead','treeScan'].includes(e.message)?mobile('treeError'):
+       e.code==='EEXIST'?T('nameCollision'):e.code==='EINVAL'?T('invalid'):({remember:mobile('sessionError'),save:mobile('saveError'),resume:T('restoreError'),disconnect:mobile('sessions')})[e.message]
      if(/^(SESSION_REVOKED|SESSION_EXPIRED|AUTH_KEY_UNREGISTERED|AUTH_KEY_DUPLICATED|USER_DEACTIVATED)$/.test(e.text)){
        notice(T('tgLost')+(stored?' · '+mobile('forget'):''))
      }else if(/^(FLOOD|PHONE_NUMBER_FLOOD|PHONE_PASSWORD_FLOOD)/.test(e.text)){
@@ -49,6 +53,9 @@ async function run(label,fn){
      }else notice(msg||errorText(e))
    }
  }finally{
+   if(mounted()){
+     try{await publish()}catch{await unmount().catch(()=>{});notice(T('error'));render()}
+   }
    controller=null;progress.hidden=true;main.inert=false;$('#top').inert=false
  }
 }
@@ -68,9 +75,9 @@ function ask(title,content='',label=T('confirm')){
    dlg.showModal()
  })
 }
-async function phrase(title,confirm=false){
+async function phrase(title,confirm=false,warning=T('warning')){
  const extra='required minlength="10" maxlength="4096" autocomplete="off"'
- const v=await ask(title,field('pass','phrase','password','',extra)+(confirm?field('repeat','confirm','password','',extra)+'<p>'+T('warning')+'</p>':''))
+ const v=await ask(title,field('pass','phrase','password','',extra)+(confirm?field('repeat','confirm','password','',extra)+'<p>'+warning+'</p>':''))
  if(confirm&&v.pass!==v.repeat)throw Error('key')
  return v.pass
 }
@@ -231,51 +238,178 @@ async function connect(data,signal,resume){
  }
 }
 
+let view='files',watch
+const historyView=()=>view==='trash'||view==='version'
+const title=k=>['mount','unmount','verifyFile'].includes(k)?mobile(k):T(k)
+function choices(heading,actions){
+ const result=ask(heading,'<div class="choices">'+actions.map(([key,icon])=>`<button type="submit" class="${key==='remove'?'danger':'soft'}" data-action="${key}">${ic(icon||key)}${esc(title(key))}</button>`).join('')+'</div><input type="hidden" name="choice">',null)
+ dlg.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>dlg.querySelector('[name=choice]').value=b.dataset.action)
+ return result.then(v=>{if(!v.choice)throw Error('cancelled');return v.choice})
+}
 function files(){
  const stats=active.index.stats()
+ const here=view==='files',history=Object.values(active.index.meta.history||{}).filter(h=>!h.restored)
+ const tabs=['files','recent','trash','version']
  main.innerHTML=`<section class="hero"><small>TELEGRAM · ${esc(active.remote.label)}</small><h1>${bytes(stats.bytes)}</h1><p>${stats.files} · ${T('files')}</p></section>
- <div class="actions">${button('add',T('upload'),'upload','primary')}${button('mkdir',T('folder'),'folder')}</div>
+ <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${k===view}">${ic(k)}<span>${T(k)}${history.some(h=>h.kind===k)?' · '+history.filter(h=>h.kind===k).length:''}</span></button>`).join('')}</div>
+ ${here?`<div class="actions">${button('add',T('upload'),'upload','primary')}${button('mkdir',T('folder'),'folder')}</div>`:''}
+ <div class="tools">${here||watch?button('sync',T(watch?'stopSync':'sync'),'sync',watch?'danger':'soft'):''}${button('tools',T('settings'),'settings')}</div>
+ ${watch?`<p class="status">${T('syncActive')} · <bdi>${esc(watch.path)}</bdi></p>`:''}
+ ${mounted()?`<button id="unmount" class="status">${ic('disk')}${mobile('unmount')}</button>`:''}
  <input id="query" type="search" placeholder="${T('search')}" aria-label="${T('search')}">
- <div class="bar">${folder==='/'?'':button('up','','back','')}<h2>${folder==='/'?T('files'):esc(folder)}</h2>${button('refresh','','refresh','')}</div>
+ <div class="bar">${!here||folder!=='/'?button('up','','back',''):''}<h2>${here&&folder!=='/'?esc(folder):T(view)}</h2>${button('refresh','','refresh','')}</div>
  <div id="list" class="card"></div><div class="actions" id="pages"></div>
  <div class="center">${button('logout',T('disconnect'),'disconnect','')}</div>`
- if($('#up')){$('#up').ariaLabel=T('back');$('#up').onclick=()=>go(parentOf(folder))}
+ for(const b of main.querySelectorAll('[data-tab]'))b.onclick=()=>go(b.dataset.tab==='files'?'/':folder,b.dataset.tab)
+ if($('#up')){$('#up').ariaLabel=T('back');$('#up').onclick=()=>go(here?parentOf(folder):folder)}
  $('#query').oninput=()=>{page=0;list()}
- $('#add').onclick=()=>$('#upload').click()
- $('#mkdir').onclick=()=>run(T('folder'),async signal=>{
-   const {name}=await ask(T('folder'),field('name'))
-   await active.change(index=>index.mkdir(child(folder,name)),signal);render()
- })
+ if(here){
+   $('#add').onclick=()=>$('#upload').click()
+   $('#mkdir').onclick=()=>run(T('folder'),async signal=>{
+     const {name}=await ask(T('folder'),field('name','name','text','','required maxlength="255"'))
+     await active.change(index=>index.mkdir(child(folder,name)),signal);render()
+   })
+ }
+ $('#tools').onclick=()=>run(T('settings'),settings)
+ if($('#sync'))$('#sync').onclick=()=>run(T('sync'),watch?stopSync:startSync)
+ if($('#unmount'))$('#unmount').onclick=()=>run(mobile('unmount'),async()=>{await unmount();render()})
  $('#refresh').ariaLabel=T('refresh')
  $('#refresh').onclick=()=>run(T('refresh'),async()=>{
    await active.refresh();if(active.index.get(folder)?.type!=='dir')folder='/';render()
  })
  $('#logout').onclick=()=>run(T('disconnect'),async()=>{
    await ask(T('disconnect')+'?')
+   if(watch)await stopSync()
+   await unmount()
    await native('forget')
-   const current=active;active=null;stored=false;render()
+   const current=active;active=null;stored=false;view='files';page=0;render()
    await current.remote.close()
  })
  list()
 }
-function go(path){folder=path;page=0;render();window.scrollTo(0,0)}
+function go(path,tab='files'){folder=path;view=tab;page=0;render();window.scrollTo(0,0)}
 function list(){
  const q=$('#query').value.trim().toLowerCase(),idx=active.index
- const rows=q?[...idx.nodes.values()].filter(n=>n.path!=='/'&&baseOf(n.path).toLowerCase().includes(q)):idx.list(folder)
- rows.sort((a,b)=>a.type===b.type?baseOf(a.path).localeCompare(baseOf(b.path),lang):a.type==='dir'?-1:1)
+ const history=historyView(),recent=view==='recent'
+ let rows
+ if(history)rows=Object.values(idx.meta.history||{}).filter(h=>!h.restored&&h.kind===view).sort((a,b)=>b.time-a.time)
+ else if(recent)rows=[...idx.nodes.values()].filter(n=>n.type==='file').sort((a,b)=>b.mtime-a.mtime)
+ else{
+   rows=q?[...idx.nodes.values()].filter(n=>n.path!=='/'):idx.list(folder)
+   rows.sort((a,b)=>a.type===b.type?baseOf(a.path).localeCompare(baseOf(b.path),lang):a.type==='dir'?-1:1)
+ }
+ if(q)rows=rows.filter(n=>baseOf(n.path).toLowerCase().includes(q))
  page=Math.max(0,Math.min(page,Math.ceil(rows.length/50)-1))
  const slice=rows.slice(page*50,page*50+50)
- $('#list').innerHTML=slice.map((n,i)=>`<button class="row" data-id="${i}">${ic(n.type==='dir'?'dir':'file')}<span><bdi>${esc(baseOf(n.path))}</bdi><small>${q?esc(parentOf(n.path))+' · ':''}${n.type==='dir'?idx.list(n.path).length:bytes(n.size)}</small></span>${n.parts?.[0]?.seal?ic('password'):''}${ic(n.type==='dir'?'chev':'download')}</button>`).join('')||`<p class="empty">${T(q?'noMatches':'empty')}</p>`
+ $('#list').innerHTML=slice.map((item,i)=>{
+   const n=history?item.nodes[0]:item,dir=n.type==='dir'
+   const detail=history?new Date(item.time).toLocaleString(lang):dir?idx.list(n.path).length:bytes(n.size)
+   const name=esc(baseOf(n.path))
+   return `<div class="entry"><button class="row" data-id="${i}">${ic(dir?'dir':media(n.path)||'file')}<span><bdi>${name}</bdi><small>${q||recent||history?esc(parentOf(n.path))+' · ':''}${detail}</small></span>${n.parts?.[0]?.seal?ic('password'):''}${ic(history?'restore':dir?'chev':'download')}</button>${history?'':`<button class="more" data-id="${i}" aria-label="${T('menu')} · ${name}">${ic('more')}</button>`}</div>`
+ }).join('')||`<p class="empty">${T(q?'noMatches':'empty')}</p>`
  $('#list').onclick=e=>{
    const b=e.target.closest('button')
    if(!b)return
    const n=slice[+b.dataset.id]
+   if(history)return run(T('restore'),async signal=>{
+     await ask(T('restore'),'<p>'+esc(n.path)+' · '+new Date(n.time).toLocaleString(lang)+'</p>')
+     const path=await active.change(idx=>idx.restore(n.id),signal)
+     go(parentOf(path));notice(T('done')+' · '+path)
+   })
+   if(b.classList.contains('more'))return run(T('menu'),signal=>manage(n,signal))
    if(n.type==='dir')go(n.path)
    else run(T('download'),signal=>download(n,signal))
  }
  $('#pages').innerHTML=(page?button('prev',T('back')):'')+((page+1)*50<rows.length?button('next',T('nextPage')):'')
  if($('#prev'))$('#prev').onclick=()=>{page--;list()}
  if($('#next'))$('#next').onclick=()=>{page++;list()}
+}
+
+async function manage(n,signal){
+ const actions=[['rename'],['copy'],['move'],['remove','trash']]
+ if(n.type==='file'){
+   actions.unshift(['download'],['verifyFile','security'])
+   if(media(n.path))actions.unshift(['preview'])
+ }
+ const action=await choices(baseOf(n.path),actions)
+ update(title(action))
+ if(action==='download'||action==='preview')return download(n,signal,action==='preview')
+ if(action==='verifyFile'){
+   const pass=n.parts.some(p=>p.seal)?await phrase(T('phrase')):''
+   await active.read(n,pass,()=>{},p=>update(baseOf(n.path),p),signal)
+   notice(T('done')+' · '+(n.sha256?'SHA-256 · '+n.sha256:bytes(n.size)))
+   return
+ }
+ if(action==='remove'){
+   await ask(T('remove'),'<p>'+esc(n.path)+'</p>')
+   await active.change(idx=>idx.remove(n.path),signal)
+   go(active.index.get(folder)?folder:'/')
+ }else{
+   const dest=action==='rename'?'':`<label class="field">${T('dest')}${opt('dest',destinations(active.index,n),parentOf(n.path))}</label>`
+   const data=await ask(T(action),dest+field('name','name','text',baseOf(n.path),'required maxlength="255"'))
+   go(await edit(active,n,action,data,signal))
+ }
+ notice(T('done'))
+}
+
+async function settings(signal){
+ const remote=active.remote
+ const actions=[[mounted()?'unmount':'mount','disk'],['exportIndex','download'],['importIndex','upload']]
+ if(!remote.protectedIndex)actions.push(['protectIndex','security'])
+ const action=await choices(T('settings'),actions)
+ update(title(action))
+ if(action==='mount'){
+   await ask(mobile('mount'),'<p>'+mobile('mountHelp')+'</p>')
+   await mount(active);render();return
+ }
+ if(action==='unmount'){await unmount();render();return}
+ if(action==='exportIndex'){await exportIndex(active,signal)}
+ if(action==='importIndex'){
+   const {file}=await ask(T(action),'<input name="file" type="file" accept=".json,.tdc" required>')
+   go(await importIndex(active,file,signal))
+ }
+ if(action==='protectIndex'){
+   const pass=await phrase(T(action),true,T('vaultNote'))
+   remote.catalogPass=pass
+   try{await active.change(idx=>idx.changed(),signal);remote.protectedIndex=true}
+   catch(e){remote.catalogPass='';throw e}
+   render()
+ }
+ notice(T('done'))
+}
+
+async function stopSync(){
+ if(!watch)return
+ clearInterval(watch.timer)
+ watch.pass=''
+ watch=null
+ await native('treeClose')
+ render()
+}
+async function scan(signal){
+ const w=watch
+ try{
+   await syncFolder(active,w,signal,(path,p)=>update(path,p),path=>ask(T('replace'),'<p>'+esc(path)+'</p>'))
+   if(active.index.get(folder)?.type!=='dir')folder='/'
+   render()
+   notice(T('done')+' · '+w.path)
+ }catch(e){await stopSync();throw e}
+ finally{active.pending=null}
+}
+async function startSync(signal){
+ const root=await native('tree')
+ try{
+   signal.throwIfAborted()
+   const path=child(folder,root)
+   const {encrypt}=await ask(T('sync'),'<p>'+T('dest')+' · <bdi>'+esc(path)+'</bdi></p><p>'+mobile('syncHelp')+'</p>'+check('encrypt','encrypt',false))
+   const pass=encrypt?await phrase(T('encrypt'),true):''
+   watch={parent:folder,path,pass,known:new Map()}
+ }catch(e){await native('treeClose');throw e}
+ await scan(signal)
+ watch.timer=setInterval(()=>{
+   if(!watch||controller||document.hidden||$('dialog[open]')||$('#query')?.value)return
+   run(T('sync'),scan)
+ },300000)
 }
 
 $('#upload').onchange=e=>{
@@ -297,7 +431,7 @@ $('#upload').onchange=e=>{
  })
 }
 
-async function download(n,signal){
+async function download(n,signal,preview=false){
  const pass=n.parts.some(p=>p.seal)?await phrase(T('phrase')):''
  try{
    await native('begin')
@@ -305,8 +439,12 @@ async function download(n,signal){
    signal.throwIfAborted()
    await native('ready')
    $('#stop').hidden=true
-   await native('save',baseOf(n.path))
-   notice(T('done'))
+   if(preview)await native('preview',JSON.stringify({name:baseOf(n.path),kind:media(n.path),
+     back:T('back'),previous:mobile('previous'),next:T('nextPage')}))
+   else{
+     await native('save',baseOf(n.path))
+     notice(T('done'))
+   }
  }finally{await native('discard')}
 }
 window.goBack=()=>{
@@ -314,6 +452,7 @@ window.goBack=()=>{
  if(open){open.close();return}
  if(controller)return
  if(active&&$('#query').value){$('#query').value='';list();return}
+ if(active&&view!=='files'){go(folder);return}
  if(active&&folder!=='/')go(parentOf(folder))
  else native('exit')
 }

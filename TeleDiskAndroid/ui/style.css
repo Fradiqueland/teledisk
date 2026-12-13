@@ -60,7 +60,7 @@ dialog::backdrop{background:#082c257a}
 #about .guide,#about summary{font-size:14px;min-height:48px}
 #about .extra{display:block;text-align:center;margin-top:16px;font-size:14px}
 #progress,#notice{position:fixed;z-index:5;bottom:15px;left:50%;transform:translateX(-50%);width:min(92%,550px);padding:16px;border-radius:16px;color:#fff;background:#103f35;overflow-wrap:anywhere}
-#notice{background:#152e29}
+#notice{background:#152e29;pointer-events:none}
 #progress button{color:#a6f1c0}
 progress{accent-color:#75e5a1;display:block;width:100%}
 canvas{display:block;margin:auto;max-width:100%;height:auto}
@@ -82,3 +82,22 @@ html[dir=rtl] #up svg,html[dir=rtl] .row svg:last-child{transform:scaleX(-1)}
 #updateStatus:empty{margin-top:-8px}
 #getUpdate{padding:12px;border-radius:14px;background:#075d49;color:white;text-decoration:none}
 a svg{vertical-align:middle}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:12px 0}
+.tabs button{display:flex;flex-direction:column;justify-content:flex-start;font-size:12px;padding:10px 3px;gap:6px;border-radius:12px;line-height:1.2}
+.tabs button[aria-pressed=true]{color:white;background:#103f35}
+.tabs span,.choices button,.tools button,.entry span{min-width:0;overflow-wrap:anywhere}
+.tools,.entry{display:flex;align-items:stretch}
+.tools{gap:8px;margin:12px 0}
+.tools button{flex:1;background:transparent;border:1px solid #cddcd7;font-size:13px;padding:8px}
+.status{background:#e6f5ee;padding:10px 12px;border-radius:14px;color:#075e48;margin:0 0 12px;width:100%;font-size:13px}
+.entry{border-bottom:1px solid #e8efeb;align-items:center}
+.entry:last-child{border:0}
+.entry .row{flex:1;min-width:0;border:0;gap:7px}
+.entry .row>svg{flex-shrink:0}
+.entry .more{padding:10px;min-width:44px;background:#f4f7f6}
+.choices{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.choices button{justify-content:start;text-align:start}
+.choices+.actions{margin:0}
+.bar h2,.status,dialog p{overflow-wrap:anywhere}
+dialog form .field{min-width:0}
+@media(max-width:350px){.entry .row>svg:first-child{width:32px;height:32px;padding:6px}.entry .row{font-size:13px}.tabs button{font-size:11px}}

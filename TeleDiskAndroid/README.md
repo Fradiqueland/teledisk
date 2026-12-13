@@ -1,6 +1,6 @@
 # TeleDisk for Android
 
-**0.1.1** · Android 10 or later · 10 languages
+**0.1.2** · Android 10 or later · 10 languages
 
 Browse the same private Telegram channel as TeleDisk Desktop and Web. The app bundles its interface, Telegram client and catalog code inside the APK. It uses Android System WebView to run them and connects directly to Telegram over secure WebSockets. No TeleDisk Web account or PHP server is required.
 
@@ -18,16 +18,38 @@ Open the download link on your phone or scan this QR code from another screen.
 
 <img src="../.github/assets/android.png" width="196" alt="QR code for the Android APK on GitHub">
 
-Install this APK over version 0.1.0 to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
+Install this APK over the official 0.1.0 or 0.1.1 build to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
+
+## Check for updates
+
+Tap **Antonio Fradique** or his photo, then **Check for updates**. This works before and after signing in. The panel shows your installed version. With a newer stable release, tap **Download APK**, open the download and choose **Update**. Leave the existing app installed. Users on older builds need to install 0.1.2 or later once to get this button.
+
+The check contacts GitHub only on request and sends no Telegram account data. It reads the stable Android release and checks that its version and checksum match the published download metadata. An unavailable or inconsistent response shows a retry message. The app never installs updates automatically.
 
 ## Getting started
 
-1. Use a current Android System WebView (Chromium 120 or newer). Download the APK above and open it from Downloads.
-2. Open the **ⓘ** guide. Enter your own API ID and API hash from [Telegram](https://my.telegram.org/apps). Sign in by phone or use another device to scan the QR code. Telegram may also request your two-step verification password.
-3. Open an existing private TeleDisk channel or confirm creation of a new one. Test with disposable files first. Keep an independent backup and avoid editing the catalog from two devices at once.
-4. Create folders, search by name and select files using the Android document picker. Tap a file to download it. TeleDisk checks its size and any stored hashes before showing the system save dialog.
+1. Use Android 10 or later with a current Android System WebView (Chromium 120 or newer). Open the official APK from Downloads. If Android asks for permission to install from this source, grant it only to the app you used for the download and disable it again afterwards.
+2. Tap **ⓘ**. For a new sign-in, both methods require your own **API ID** and **API hash**. At [my.telegram.org/apps](https://my.telegram.org/apps), enter your international phone number and the code sent to Telegram. Under **API development tools**, choose your existing application or create one with a title and short name. Copy both values into TeleDisk. Never send anyone your keys, passwords or codes.
+3. With one phone, choose **Phone number**, include the country code and enter the latest sign-in code. For QR sign-in, use another device with the correct Telegram account. Open **Settings → Devices → Link Desktop Device** there and scan the code on the Android screen. Enter your Telegram two-step verification password if requested.
+4. TeleDisk finds your private channel automatically. If asked to create one when you already have files, check the Telegram account first. Keep the channel private, with no other members, linked discussion group or auto-delete. Preserve the channel name, description and messages. Enter your catalog passphrase if prompted.
+5. Create a folder and upload a small test file. Tap it to download it and select a destination. TeleDisk checks the size and stored hashes before the Android save dialog. Keep a separate backup. Finish transfers on one device and refresh on the other before editing.
 
-Tap **Antonio Fradique** or his photo on either screen for the shared author panel, [website](https://antoniofradique.net/), social profiles, PDF tutorial, other editions and GitHub Releases. These links open outside the app. Some legacy download and tutorial URLs may be unavailable.
+The author panel also includes the [website](https://antoniofradique.net/), nine social links, PDF tutorial, six other editions, GitHub Releases and licenses. External links open outside the app.
+
+## Feature comparison
+
+| Task | Android 0.1.2 | Desktop 1.4.2 | Web 1.0.0 beta 13 |
+| --- | --- | --- | --- |
+| Ten languages, author links and connection help | Yes | Yes | Yes |
+| Telegram phone or QR sign-in and two-step verification | Yes | Yes | Yes, after Web sign-in |
+| API credentials | Personal | Personal | Personal or configured by the host |
+| Shared private catalog, folders, search and file transfers | Yes | Yes | Yes |
+| Encrypted uploads and opening an encrypted catalog | Yes | Yes | Yes |
+| Rename, copy, move, trash and recover versions | No | Yes | Yes |
+| Local folder sync | Manual transfers only | One-way | One-way in supported browsers while open |
+| Virtual drive | No | Optional system driver | No |
+| Opening files | Download to Android | Download or use a mounted drive | Preview supported media and PDFs or download |
+| App updates | Manual GitHub check | Startup and manual checks | Managed by the site operator |
 
 ## Privacy and limitations
 
@@ -44,7 +66,7 @@ Use Linux with Node.js 24, JDK 21, Python 3, zip and the Android SDK. Set `ANDRO
 npm ci --prefix TeleDiskWeb --ignore-scripts
 cd TeleDiskAndroid
 ./build.sh
-adb install -r out/TeleDisk-0.1.1.apk
+adb install -r out/TeleDisk-0.1.2.apk
 ```
 
 The build generates a local development signing key in `out/`. Keep it private for updates to your test installation. Builds signed with another key cannot update it. For release signing, set `TD_ANDROID_KEYSTORE` and `TD_ANDROID_PASSWORD_FILE` to paths outside the repository.
@@ -59,8 +81,9 @@ The workflow runs on release events and checks daily for late uploads. If anothe
 
 ```sh
 node bundle.mjs
+node --test tests/update.mjs
 CHROME=/usr/bin/chromium node tests/ui.mjs
 bash tests/smoke.sh
 ```
 
-The browser test checks the production layout and author links. A separate test bundle simulates Telegram and Android messages to verify an encrypted file round trip. The smoke test needs a running Android emulator with adb. A successful smoke test does not verify a real Telegram login.
+The browser test checks the production layout, localized setup guide, update results and author links in all ten languages. A separate test bundle simulates Telegram and Android messages to verify an encrypted file round trip. The smoke test needs a running Android emulator with adb. A successful smoke test does not verify a real Telegram login.

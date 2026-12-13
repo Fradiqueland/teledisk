@@ -135,16 +135,19 @@ export function infoButton(lang){
  const [title]=guides[lang]||guides.en
  return `<button type="button" class="td-info" aria-haspopup="dialog" aria-label="${title}" title="${title}"><span aria-hidden="true">i</span></button>`
 }
-export function showConnectionHelp(lang,{web=false,configured=false,openPortal}={}){
+export function showConnectionHelp(lang,{web=false,configured=false,openPortal,android}={}){
  if(document.querySelector('.td-help[open]'))return
  const [title,close,webStart,desktopStart,keys,create,choose,qr,scan,phone,code,password,channel,disconnect]=guides[lang]||guides.en
  const dialog=document.createElement('dialog')
  dialog.className='td-help'
  dialog.setAttribute('aria-labelledby','td-help-title')
  const portal='<a href="https://my.telegram.org/apps" target="_blank" rel="noopener noreferrer" dir="ltr">my.telegram.org/apps</a>'
- const steps=[web?webStart:desktopStart]
- if(!configured)steps.push(keys.replace('my.telegram.org/apps',portal),create)
- steps.push(`<strong>${choose}</strong><div class="td-method"><b>${qr}</b> ${scan}</div><div class="td-method"><b>${phone}</b> ${code}</div>`,password,channel)
+ const steps=[android?android.start:web?webStart:desktopStart]
+ if(!configured)steps.push((android?android.keys:keys).replace('my.telegram.org/apps',portal),create)
+ const byPhone=`<div class="td-method"><b>${phone}</b> ${code}</div>`
+ const byQR=`<div class="td-method"><b>${qr}</b> ${android?android.scan:scan}</div>`
+ steps.push(`<strong>${choose}</strong>`+(android?byPhone+byQR:byQR+byPhone),password,channel)
+ if(android)steps.push(android.files,android.session)
  if(web)steps.push(disconnect)
  dialog.innerHTML=`<div class="td-help-head"><h2 id="td-help-title">${title}</h2><button type="button" aria-label="${close}" autofocus>×</button></div><ol tabindex="0">${steps.map(s=>'<li>'+s+'</li>').join('')}</ol>`
  dialog.querySelector('button').onclick=()=>dialog.close()

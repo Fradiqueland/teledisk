@@ -1,4 +1,5 @@
 import {mobile,preferredLanguage} from './mobile.js'
+import {apkUrl,stableVersion,newer} from './update.js'
 import QRCode from 'qrcode'
 import {creator,infoButton,showConnectionHelp} from '../../TeleDiskWeb/src/creator.js'
 import {TelegramDisk} from '../../TeleDiskWeb/src/telegram.js'
@@ -7,6 +8,7 @@ import {parentOf,baseOf} from '../../TeleDiskWeb/src/catalog.js'
 import {$,esc,ic,lang,langs,language,T,bytes,field,check,opt,errorText} from '../../TeleDiskWeb/src/view.js'
 import {native,writeBlock} from './native.js'
 
+const version=__TELEDISK_ANDROID_VERSION__
 const main=$('#main'), dlg=$('#dialog'), about=$('#about'), progress=$('#progress')
 
 const portrait='assets/antonio-fradique.webp'
@@ -39,8 +41,12 @@ async function run(label,fn){
  try{await fn(controller.signal)}
  catch(e){
    if(e.name!=='AbortError'&&e.message!=='cancelled'){
-     const msg=({remember:T('rememberError'),save:mobile('saveError'),resume:T('restoreError'),disconnect:mobile('sessions')})[e.message]
-     notice(msg||errorText(e))
+     const msg=({remember:mobile('sessionError'),save:mobile('saveError'),resume:T('restoreError'),disconnect:mobile('sessions')})[e.message]
+     if(/^(SESSION_REVOKED|SESSION_EXPIRED|AUTH_KEY_UNREGISTERED|AUTH_KEY_DUPLICATED|USER_DEACTIVATED)$/.test(e.text)){
+       notice(T('tgLost')+(stored?' · '+mobile('forget'):''))
+     }else if(/^(FLOOD|PHONE_NUMBER_FLOOD|PHONE_PASSWORD_FLOOD)/.test(e.text)){
+       notice(T('tgWait')+(Number.isSafeInteger(e.seconds)?' · '+e.seconds+' s':''))
+     }else notice(msg||errorText(e))
    }
  }finally{
    controller=null;progress.hidden=true;main.inert=false;$('#top').inert=false
@@ -74,12 +80,38 @@ document.addEventListener('click',e=>{
  e.preventDefault()
  native('link',a.href).catch(()=>notice(T('error')))
 })
+let checking
+async function checkUpdates(){
+ const btn=$('#checkUpdates'), status=$('#updateStatus'), link=$('#getUpdate')
+ btn.disabled=true
+ link.hidden=true
+ status.textContent=mobile('checking')
+ try{
+   checking??=native('update').finally(()=>{checking=null})
+   const latest=stableVersion(JSON.parse(await checking))
+   if(newer(latest,version)){
+     status.textContent=mobile('available')+' · '+latest+'. '+mobile('install')
+     link.hidden=false
+   }else status.textContent=mobile('current')
+ }catch{
+   status.textContent=mobile('updateError')
+ }finally{
+   btn.disabled=false
+ }
+}
 function showAuthor(){
  about.innerHTML=`<div class="bar"><h2>${author()}</h2>${button('closeAbout','', 'cancel','')}</div>
+ <div class="updates">
+   <small dir="ltr">TeleDisk Android · ${version}</small>
+   ${button('checkUpdates',mobile('check'),'refresh')}
+   <p role="status" id="updateStatus"></p>
+   <a id="getUpdate" href="${apkUrl}" hidden>${T('download')} APK ↗</a>
+ </div>
  <aside>${creator(lang,{platform:'android'})}</aside>
- <a class="extra" href="https://github.com/Fradiqueland/teledisk/releases">GitHub · ${mobile('releases')} ↗</a>
+ <a class="extra" href="https://github.com/Fradiqueland/teledisk/releases">GitHub · ${mobile('releases')} ${ic('external')}</a>
  <div class="center">${button('licenses',mobile('licenses'),'','')}</div>
- <p class="center">TeleDisk Android · 0.1.1</p>`
+ `
+ $('#checkUpdates').onclick=checkUpdates
  $('#closeAbout').ariaLabel=T('cancel')
  $('#closeAbout').onclick=()=>about.close()
  $('#licenses').onclick=async()=>{
@@ -88,6 +120,7 @@ function showAuthor(){
    await ask(mobile('licenses'),'<pre>'+esc(text)+'</pre>',null).catch(()=>{})
  }
  about.showModal()
+ about.scrollTop=0
 }
 function changeLanguage(event){
  const form=$('#login')
@@ -110,18 +143,21 @@ function render(){
  $('#top').innerHTML=`<img alt="" src="icon.png"><b>TeleDisk</b>${langs()}${infoButton(lang)}
  <button class="by" aria-label="${author()}"><img alt="Antonio Fradique" src="${portrait}"></button>`
  $('.by').onclick=showAuthor
- $('.td-info').onclick=()=>showConnectionHelp(lang)
+ $('.td-info').onclick=()=>showConnectionHelp(lang,{android:{
+   start:mobile('setup'),keys:mobile('keys'),scan:mobile('scan'),
+   files:mobile('filesHelp'),session:mobile('sessionHelp')
+ }})
  $('#lang').onchange=changeLanguage
  if(active)files();else login()
  main.insertAdjacentHTML('beforeend',`<div class="center">${button('author','Antonio Fradique · '+author(),'external','')}</div>`)
  $('#author').onclick=showAuthor
 }
 function login(){
- main.innerHTML=`<section class="hero"><small>ANDROID · 0.1.1</small><h1>${T('tag')}</h1>
+ main.innerHTML=`<section class="hero"><small>ANDROID · ${version}</small><h1>${T('tag')}</h1>
  <p>${mobile('intro')}</p></section>
  ${stored?`<section class="card stack">${button('resume',T('connect'),'connect','primary')}${button('forget',mobile('forget'))}</section>`:
  `<form class="card" id="login"><h2>${T('connect')}</h2>
- <p>${mobile('credentials')} <a href="https://my.telegram.org/apps"><bdi>my.telegram.org/apps ↗</bdi></a></p>
+ <p>${mobile('credentials')} <a href="https://my.telegram.org/apps"><bdi>my.telegram.org/apps ${ic('external')}</bdi></a></p>
  ${field('apiId','API ID','text','','required inputmode="numeric" pattern="[0-9]{1,10}" autocomplete="off"')}
  ${field('apiHash','API hash','password','','required pattern="[0-9a-fA-F]{32}" autocomplete="off"')}
  ${opt('method',[['phone',T('phone')],['qr',T('qrLabel')]],'phone')}
@@ -143,6 +179,7 @@ function login(){
    e.preventDefault()
    const data=Object.fromEntries(new FormData(form))
    data.apiId=Number(data.apiId)
+   if(data.apiId<1||data.apiId>2147483647){form.elements.apiId.focus();notice('API ID · 1–2147483647');return}
    run(T('connect'),signal=>connect(data,signal,false))
  }
 }
@@ -154,14 +191,15 @@ async function connect(data,signal,resume){
    else{
      const closeQR=async()=>{if(qr){dlg.close();await qr;qr=null}}
      if(!data.phone){
-       qr=ask(T('qrLabel'),'<canvas></canvas><p>'+T('qr')+'</p>',null).catch(()=>{if(!closing)controller?.abort()})
+       qr=ask(T('qrLabel'),'<canvas></canvas><p>'+mobile('scan')+'</p>',null).catch(()=>{if(!closing)controller?.abort()})
      }
      async function finish(){closing=true;await closeQR()}
+     let codeAttempts=0,passwordAttempts=0
      try{
        remote=await TelegramDisk.connect(data.apiId,data.apiHash,url=>{
          if($('canvas'))QRCode.toCanvas($('canvas'),url,{width:240,margin:2}).catch(()=>controller.abort())
-       },async()=>{await finish();return (await ask('Telegram · 2FA',field('two','password','password','','required autocomplete="off"'))).two},
-       signal,data.phone,async()=>(await ask('Telegram',field('code','code','text','','required autocomplete="one-time-code"'))).code.trim())
+       },async()=>{await finish();return (await ask('Telegram · 2FA',(passwordAttempts++?'<p>'+T('key')+'</p>':'')+field('two','password','password','','required autocomplete="off"'))).two},
+       signal,data.phone,async()=>(await ask('Telegram',(codeAttempts++?'<p>'+T('tgCode')+'</p>':'')+'<p>'+mobile('codeHint')+'</p>'+field('code','code','text','','required autocomplete="one-time-code"'))).code.trim())
      }finally{await finish()}
    }
    signal.throwIfAborted()
@@ -177,7 +215,7 @@ async function connect(data,signal,resume){
    },async()=>{
      await remote.locate(async()=>{
        if(resume)throw Error('channelRead')
-       await ask(T('createChannel'));return true
+       await ask(T('createChannel'),'<p>'+mobile('channelHint')+'</p>');return true
      },signal)
      if(resume&&remote.owner!==data.owner)throw Error('unsafe')
      await drive.refresh()

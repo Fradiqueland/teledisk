@@ -18,7 +18,8 @@ try{
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  const base='https://appassets.androidplatform.net/'
  let mock=false
- const fake=await build({entryPoints:['ui/client.js'],bundle:true,format:'esm',write:false,
+ const version=readFileSync('AndroidManifest.xml','utf8').match(/android:versionName="([^"]+)"/)[1]
+ const fake=await build({define:{__TELEDISK_ANDROID_VERSION__:JSON.stringify(version)},entryPoints:['ui/client.js'],bundle:true,format:'esm',write:false,
    nodePaths:[resolve('../TeleDiskWeb/node_modules')],plugins:[{name:'mock-telegram',setup(b){
      b.onLoad({filter:/\/src\/telegram\.js$/},()=>({contents:readFileSync('tests/remote.js','utf8')}))
    }}]})
@@ -30,9 +31,21 @@ try{
  })
  await page.addInitScript(()=>{
    window.links=[]
+   window.updateChecks=0
    const pair=new MessageChannel()
    pair.port1.onmessage=({data})=>{
      const m=JSON.parse(data)
+     if(m.op==='update'){
+       window.updateChecks++
+       const v=window.release
+       if(!v)return pair.port1.postMessage(m.id+':error:update')
+       const base='https://github.com/Fradiqueland/teledisk/releases'
+       const digest='a'.repeat(64)
+       const release={tag_name:'android-latest',draft:false,prerelease:false,
+         body:'['+v+']('+base+'/tag/android-v'+v+') '+digest,
+         assets:[{name:'TeleDisk.apk',state:'uploaded',browser_download_url:base+'/download/android-latest/TeleDisk.apk',digest:'sha256:'+digest}]}
+       return pair.port1.postMessage(m.id+':ok:'+JSON.stringify(release))
+     }
      if(m.op==='link')window.links.push(m.data)
      if(m.op==='begin')window.chunks=[]
      if(m.op==='write')window.chunks.push(m.data)
@@ -77,10 +90,28 @@ try{
    assert(await page.locator('.credit img').evaluate(img=>img.naturalWidth>0))
    assert.equal(await page.locator('.socials a').count(),9)
    assert.equal(await page.locator('.td-versions a').count(),6)
+   assert.equal(await page.evaluate(()=>window.updateChecks),locales.indexOf(code)*3)
+   const check=async v=>{
+     await page.evaluate(v=>window.release=v,v)
+     await click('#checkUpdates')
+     await page.waitForSelector('#checkUpdates:enabled')
+     return page.innerText('#updateStatus')
+   }
+   const current=await check(version)
+   assert.ok(current)
+   assert(await page.isHidden('#getUpdate'))
    if(width===390)await page.screenshot({path:'out/author.png'})
+   assert.match(await check('1.10.0'),/1[.]10[.]0/)
+   assert(await page.isVisible('#getUpdate'))
+   await click('#getUpdate')
+   await page.waitForFunction(()=>window.links.length===1)
+   assert.equal(await page.evaluate(()=>window.links.pop()),'https://github.com/Fradiqueland/teledisk/releases/download/android-latest/TeleDisk.apk')
+   const failure=await check(null)
+   assert(failure&&failure!==current)
+   assert(await page.isHidden('#getUpdate'))
    await click('.td-versions summary')
    assert(await page.locator('#about').evaluate(d=>d.scrollWidth<=d.clientWidth))
-   await page.locator('#about a').evaluateAll(nodes=>nodes.forEach(a=>a.click()))
+   await page.locator('#about a:visible').evaluateAll(nodes=>nodes.forEach(a=>a.click()))
    await page.waitForFunction(()=>window.links.length>=19)
    const linked=await page.evaluate(()=>window.links.splice(0))
    const android='https://antoniofradique.net/teledisk-for-android'
@@ -88,6 +119,9 @@ try{
    for(const url of destinations)assert.equal(linked.includes(new URL(url).href),url!==android,url)
    await click('#closeAbout')
    await click('.td-info')
+   assert.equal(await page.locator('.td-help li').count(),8)
+   assert.match(await page.innerText('.td-help li:nth-child(2)'),/API ID/)
+   if(code==='pt')await page.screenshot({path:'out/help.png'})
    await click('.td-help a')
    await click('.td-help button')
    await page.waitForFunction(()=>window.links.includes('https://my.telegram.org/apps'))
@@ -107,13 +141,33 @@ try{
  await page.fill('[name=apiId]','12345')
  await page.fill('[name=apiHash]','0'.repeat(32))
  await page.fill('[name=phone]','+351900000000')
+ await page.selectOption('[name=method]','qr')
  await click('#login button')
+ await page.waitForSelector('#dialog canvas')
+ await click('#cancel')
+ await page.waitForSelector('#progress',{state:'hidden'})
+ await page.selectOption('[name=method]','phone')
+ await page.fill('[name=apiId]','12346')
+ await page.evaluate(()=>window.confirmChannel=true)
+ await click('#login button')
+ for(const field of ['code','two']){
+   await page.fill('[name='+field+']','123456')
+   await confirm()
+   await page.waitForFunction(msg=>document.querySelector('#dialog')?.textContent.includes(msg),t(field==='code'?'tgCode':'key','en'))
+   await page.fill('[name='+field+']','654321')
+   await confirm()
+ }
+ await page.waitForFunction(()=>document.querySelector('#dialog')?.textContent.includes('auto-delete'))
+ await confirm()
  for(const code of locales){
    await page.selectOption('#lang',code)
    assert.equal(await page.textContent('#mkdir'),t('folder',code))
    assert.equal(await page.textContent('#add'),t('upload',code))
    await fits()
  }
+ await click('#author')
+ await page.waitForSelector('#checkUpdates')
+ await click('#closeAbout')
  await click('#mkdir')
  await page.fill('[name=name]','Project files')
  await confirm()

@@ -77,3 +77,8 @@ input[name=apiId],input[name=apiHash],input[name=phone],input[name=code],pre{dir
 html[dir=rtl] #up svg,html[dir=rtl] .row svg:last-child{transform:scaleX(-1)}
 :is(:lang(ar),:lang(bn),:lang(hi)) h1,:is(:lang(ar),:lang(bn),:lang(hi)) h2{letter-spacing:normal;line-height:1.4}
 @media(max-width:350px){#top{gap:4px;padding-inline:9px}#top b{font-size:18px}}
+.updates{display:grid;gap:8px;margin:0 0 16px;text-align:center}
+.updates button:disabled{opacity:.65}
+#updateStatus:empty{margin-top:-8px}
+#getUpdate{padding:12px;border-radius:14px;background:#075d49;color:white;text-decoration:none}
+a svg{vertical-align:middle}

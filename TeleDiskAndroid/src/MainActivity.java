@@ -24,6 +24,7 @@ public final class MainActivity extends Activity {
     private static final int OPEN = 10, SAVE = 11;
     private static final String KEY = "teledisk-session";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService updates = Executors.newSingleThreadExecutor();
     private WebView web;
     private WebMessagePort port;
     private ValueCallback<Uri[]> chooser;
@@ -127,6 +128,13 @@ public final class MainActivity extends Activity {
             String op=m.getString("op"), arg=m.optString("data","");
             if(op.equals("link")){ reply(id,browse(Uri.parse(arg)),""); return; }
             if(op.equals("exit")){ moveTaskToBack(true); return; }
+            if(op.equals("update")){
+                updates.execute(()->{
+                    try{reply(id,true,UpdateCheck.fetch());}
+                    catch(IOException | RuntimeException e){reply(id,false,"update");}
+                });
+                return;
+            }
             if(saving!=-1){reply(id,false,"busy");return;}
             if(op.equals("save")){
                 saving=id;
@@ -227,6 +235,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy(){
         if(port!=null){port.close();port=null;}
         worker.execute(this::clearTemp);worker.shutdown();
+        updates.shutdownNow();
         web.destroy();super.onDestroy();
     }
 }

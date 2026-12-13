@@ -15,7 +15,8 @@ aapt2 compile --dir res -o "$temp/res.zip"
 aapt2 link -I "$jar" --manifest AndroidManifest.xml -A "$temp/assets" -o "$temp/base.apk" "$temp/res.zip"
 (cd "$temp/dex" && zip -q ../base.apk classes.dex)
 zipalign -f -p 4 "$temp/base.apk" "$temp/aligned.apk"
-apk=out/TeleDisk-0.1.1.apk
+version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
+apk=out/TeleDisk-$version.apk
 if [[ -n "${TD_ANDROID_KEYSTORE:-}" ]]; then
   : "${TD_ANDROID_PASSWORD_FILE:?Supply the path to the signing password file}"
   key="$TD_ANDROID_KEYSTORE"

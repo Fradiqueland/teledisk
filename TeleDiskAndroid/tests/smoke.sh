@@ -2,7 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 app=net.antoniofradique.teledisk
-adb install out/TeleDisk-0.1.1.apk
+version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
+adb install out/TeleDisk-$version.apk
 adb shell am start -W -n "$app/.MainActivity"
 dump() {
   for attempt in {1..5}; do
@@ -41,3 +42,4 @@ done
 grep -q 'AntonioFradique.net' out/ui.xml
 grep -q 'Instagram' out/ui.xml
 grep -q 'Other versions' out/ui.xml
+grep -q 'Check for updates' out/ui.xml

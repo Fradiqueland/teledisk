@@ -1,11 +1,23 @@
 export class TelegramDisk {
-  static async connect(){return new TelegramDisk()}
+  static async connect(id,hash,qr,password,signal,phone,code){
+    if(id===12346){
+      await code()
+      await code()
+      await password()
+      await password()
+    }
+    if(!phone){
+      qr('tg://login?token=simulation')
+      await new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('cancelled')),{once:true}))
+    }
+    return new TelegramDisk()
+  }
   owner='42_7'
   label='Demo'
   docs=[]
   blocks=[]
   async opening(signal,wait,run){return run()}
-  async locate(){}
+  async locate(confirm){if(window.confirmChannel)await confirm()}
   async check(){}
   async close(){}
   async latest(head){

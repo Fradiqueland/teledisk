@@ -1,0 +1,27 @@
+{
+  "name": "teledisk",
+  "productName": "TeleDisk",
+  "version": "1.4.2",
+  "description": "TeleDisk – Unidade virtual para Telegram",
+  "author": "TeleDisk",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "dist": "python build/windows.py",
+    "test:ui": "node tests/interface.cjs && node tests/files-ui.cjs",
+    "test:cycles": "node tests/cycles.cjs",
+    "dist:unix": "python build/unix.py"
+  },
+  "dependencies": {
+    "big-integer": "1.6.52",
+    "qrcode": "1.5.4",
+    "teleproto": "1.236.0"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "playwright": "1.66.0"
+  }
+}

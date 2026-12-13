@@ -1,0 +1,1 @@
+{"name":"TeleDisk Web","short_name":"TeleDisk","id":"./","start_url":"./","scope":"./","display":"standalone","theme_color":"#103f35","background_color":"#f7f8f4","icons":[{"src":"assets/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"assets/icon-512.png","sizes":"512x512","type":"image/png"}]}

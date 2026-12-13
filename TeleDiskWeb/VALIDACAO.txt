@@ -1,0 +1,37 @@
+TeleDisk Web 1.0.0 beta 13 · 12 de dezembro de 2026
+
+Validação local com transporte Telegram simulado e contas de teste. A interface foi verificada nos 10 idiomas em dois tamanhos. A simulação cobriu ficheiros diferentes com a mesma data e tamanho, edição remota durante a sincronização, percentagem antes da publicação do catálogo, sessão guardada, suspensão, 2FA, reprodução MP4 e WebM, áudio e PDF. Os testes interativos usaram PHP e SQLite. A validação não inclui instalação pública, envios de email externos nem acesso a contas reais.
+
+TeleDisk Web 1.0.0 beta 12 · 11 de dezembro de 2026
+
+10 ciclos consecutivos concluídos. Cada ciclo incluiu testes automáticos de lógica e compatibilidade Desktop, interface em 10 idiomas e dois tamanhos, sessão persistente, autenticação simulada, áudio, MP4 com e sem service worker, WebM e PDF.
+A retoma da sessão foi testada com o primeiro separador a fechar e com o bloqueio mantido. A espera pelo bloqueio só é usada quando se escolhe tentar novamente.
+Testes adicionais em MariaDB 11.4.14 local e SMTP STARTTLS local. Validação da sintaxe de oito ficheiros PHP. As contas de Telegram e os conteúdos dos testes foram simulados. A instalação no servidor e os destinos públicos dos links precisam de validação separada.
+
+Histórico
+
+TeleDisk Web 1.0.0 beta 10 · 7 de dezembro de 2026
+
+Passaram 22 testes automatizados. A validação local em Chrome com SQLite incluiu a instalação, as contas, a administração, a recuperação de acesso e o segundo fator. O transporte Telegram foi simulado para testar a transferência, a retoma e a compatibilidade do catálogo protegido com o Desktop. Não foram usados ficheiros pessoais nem uma conta real do Telegram.
+
+
+TeleDisk Web 1.0.0 beta 7
+
+A pesquisa do canal privado inclui as conversas arquivadas e tolera contactos eliminados ou incompletos. Uma pesquisa inconclusiva impede a criação de outro canal. O TeleDisk verifica a propriedade e a privacidade do canal antes de abrir o catálogo.
+Se o Telegram aceitar a autenticação e a leitura falhar por um problema temporário, escolhe Tentar novamente no mesmo separador. Cancelar pede ao Telegram que encerre essa sessão. Para confirmar as sessões ativas, abre Telegram → Definições → Dispositivos.
+Sem ativar a opção de manter a ligação, a sessão Telegram é temporária. A aplicação também termina a sessão após 30 minutos sem atividade se não houver uma tarefa em curso.
+
+O teste de navegador verificou o cliente compilado com respostas simuladas. Cobriu contactos eliminados e incompletos, rejeição de código incorreto, expiração do código, segundo fator e recuperação de falhas do canal e catálogo sem novo código.
+
+
+TeleDisk Web 1.0.0 beta 8
+
+Se o Telegram pedir uma pausa ao abrir a unidade, mantém este separador aberto. O contador apresenta o tempo que falta, incluindo um segundo de margem. Nas primeiras duas pausas de até dois minutos por leitura, o TeleDisk retoma automaticamente o pedido interrompido. Em esperas maiores ou repetidas, o botão Tentar novamente fica disponível no final da contagem. Podes cancelar a qualquer momento. A retoma automática aplica-se apenas a leituras. Não envia códigos nem cria canais.
+
+
+Beta 9 · A prova tests/remember-browser.mjs fechou o Chrome, reabriu o mesmo perfil e simulou novo login no TeleDisk. Confirmou a recuperação sem novo QR, a exclusão de um segundo separador, a repetição após o primeiro fechar, a remoção ao desligar ou sair, o isolamento de contas e a rejeição de uma autorização revogada. O teste tests/ui.mjs verificou o acesso autenticado ao fator por utilizador com PHP e SQLite. O Telegram foi simulado.
+
+
+Beta 10 · Os testes de leitura por intervalos cobrem posições acima de 4 GiB, blocos AES-GCM, frases incorretas, adulteração e cancelamento. Os ensaios de áudio, vídeo e PDF usam Chrome e um servidor PHP local com dados sintéticos. A rede Telegram é simulada.
+
+Beta 11 · Testes no Brave com MP4 sintético H.264 e AAC, índice no fim, mudança de posição nos dois sentidos e recuperação de erro de rede. Teste adicional com o serviço de leitura do navegador indisponível. Telegram simulado.

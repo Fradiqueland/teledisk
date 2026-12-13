@@ -1,0 +1,104 @@
+#!/bin/bash
+# TeleDisk — optional per-user installation. No administrator access needed.
+set -eu
+set -o pipefail
+umask 077
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+cd -P -- "$(dirname -- "$0")"
+sourceDir=$PWD
+app='@APP@'
+exe='@EXE@'
+version='@VERSION@'
+pt=0
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}" in pt*) pt=1;; esac
+trmsg() { if [ "$pt" = 1 ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+pause_exit() {
+  if [ -t 0 ] && [ "${1:-}" != --yes ]; then
+    printf '\n%s ' "$(trmsg 'Prime Enter para fechar.' 'Press Enter to close.')"
+    read -r _ || true
+  fi
+}
+mode=${1:-}
+die() { printf '\n%s\n' "$1" >&2; pause_exit "$mode"; exit 1; }
+draw() {
+  local p=$1 n=$(( $1 * 32 / 100 )) bar='################################'
+  printf '\r[%-32s] %3d%%  %-30s' "${bar:0:n}" "$p" "$2"
+}
+case "$HOME" in /*) ;; *) exit 1;; esac
+[ "$HOME" != / ] || exit 1
+[ "$(uname -s)" = '@OS@' ] || die "$(trmsg 'Sistema incompatível.' 'Unsupported operating system.')"
+if [ '@OS@' = Darwin ]; then
+  parent="$HOME/Applications"
+  verify=(/usr/bin/shasum -a 256 -c)
+else
+  parent="$HOME/.local/opt"
+  verify=(sha256sum -c)
+fi
+dest="$parent/$app"
+printf '\n  TeleDisk %s\n  %s\n\n' "$version" "$dest"
+[ ! -L "$app" ] && [ -d "$app" ] && [ -x "$app/$exe" ] || die "$(trmsg 'Extrai o ZIP completo e conserva as permissões.' 'Extract the whole ZIP and preserve file permissions.')"
+if [ -e "$dest" ] || [ -L "$dest" ]; then
+  die "$(trmsg 'A pasta de destino já existe. Foi mantida sem alterações.' 'The destination already exists. It was left unchanged.')"
+fi
+if [ "$mode" != --yes ]; then
+  printf '%s ' "$(trmsg 'Instalar nesta pasta? [s/N]' 'Install in this folder? [y/N]')"
+  read -r answer || exit 1
+  case "$answer" in y|Y|s|S) ;; *) exit 0;; esac
+fi
+mkdir -p "$parent"
+parent=$(cd -P "$parent" && pwd)
+case "$parent/" in "$sourceDir/$app/"*) die "Invalid destination";; esac
+stage=$(mktemp -d "$parent/.td-install.XXXXXXXX")
+pid=''
+cleanup() {
+  if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
+  case "$stage" in "$parent"/.td-install.????????) if [ ! -L "$stage" ]; then rm -rf -- "$stage"; fi;; esac
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM HUP
+copying=$(trmsg 'A copiar ficheiros…' 'Copying files…')
+checking=$(trmsg 'A verificar ficheiros…' 'Verifying files…')
+draw 0 "$copying"
+total=$(du -sk "$app" | cut -f1)
+if [ '@OS@' = Darwin ]; then
+  /usr/bin/ditto "$app" "$stage/$app" &
+else
+  cp -a -- "$app" "$stage/" &
+fi
+pid=$!
+last=0
+while kill -0 "$pid" 2>/dev/null; do
+  kb=$(du -sk "$stage" 2>/dev/null | cut -f1) || kb=0
+  pc=$(( 70 * kb / (total+1) ))
+  if [ "$pc" -gt 69 ]; then pc=69; fi
+  if [ "$pc" -gt "$last" ]; then draw "$pc" "$copying"; last=$pc; fi
+  sleep 0.12
+done
+if ! wait "$pid"; then pid=''; die "$(trmsg 'Falha ao copiar.' 'Copy failed.')"; fi
+pid=''
+draw 70 "$checking"
+(
+ cd "$stage" || exit 1
+ [ -x "$app/$exe" ] || exit 1
+ @LINKS@
+ "${verify[@]}" <<'TELEDISK_DIGESTS' | {
+@HASHES@
+TELEDISK_DIGESTS
+  n=0
+  last=70
+  while IFS= read -r line; do
+    n=$((n+1))
+    pc=$((70+28*n/@COUNT@))
+    if [ "$pc" -gt "$last" ]; then draw "$pc" "$checking"; last=$pc; fi
+  done
+  [ "$n" -eq @COUNT@ ]
+ }
+) || die "$(trmsg 'Falha na verificação. Extrai novamente o ZIP.' 'Verification failed. Extract the ZIP again.')"
+draw 99 "$(trmsg 'A concluir…' 'Finishing…')"
+[ ! -e "$dest" ] && [ ! -L "$dest" ] || die "Destination already exists"
+mv -n "$stage/$app" "$parent/"
+[ ! -e "$stage/$app" ] && [ -x "$dest/$exe" ] || die "Installation failed"
+draw 100 "$(trmsg 'Instalação concluída' 'Installation complete')"
+if [ '@OS@' = Darwin ]; then printf '\n\n%s\n' "$dest"; else printf '\n\n%s\n' "$dest/$exe"; fi
+pause_exit "$mode"
+

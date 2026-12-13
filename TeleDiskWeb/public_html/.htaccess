@@ -1,0 +1,9 @@
+Options -Indexes
+DirectoryIndex index.php
+<FilesMatch "(^\.|\.(?:bak|sql|ini|log|zip|env|map)$)">
+    Require all denied
+</FilesMatch>
+<IfModule mod_mime.c>
+    AddType application/wasm .wasm
+    AddType application/manifest+json .webmanifest
+</IfModule>

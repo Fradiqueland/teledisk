@@ -1,0 +1,143 @@
+TeleDisk Web 1.0.0 beta 13 • Guia para o DirectAdmin
+
+A beta 13 compara o conteúdo das pastas por SHA-256 em blocos de 1 MiB, sem enviar o ficheiro ao alojamento. A comparação volta a ler os ficheiros locais de tamanho igual. Durante a mesma sessão de sincronização, uma alteração divergente no Telegram interrompe a cópia automática. Compara as versões antes de reativar a sincronização. Os nomes que só diferem em maiúsculas e minúsculas podem corresponder ao mesmo destino.
+
+A percentagem representa o processamento do lote. A indicação de bytes confirmados exclui ficheiros ignorados. A gravação do catálogo tem uma indicação própria. Depois de o pedido de publicação seguir para o Telegram, cancelar já não o pode retirar.
+12 de dezembro de 2026
+
+Atualizar a beta 12 para a beta 13
+
+Termina as transferências e guarda uma cópia da versão anterior. Extrai o ZIP Atualizacao na pasta que contém public_html. Não há migração da base de dados nem alteração da configuração privada. Fecha os separadores antigos e volta a abrir o site. O ZIP DirectAdmin destina-se a uma instalação completa. Os endereços de descarga configurados no menu mantêm-se.
+
+1. Antes de começar
+
+Usa um subdomínio dedicado com HTTPS. O endereço sugerido é https://teledisk.antoniofradique.net. O pacote não cria o DNS nem altera o alojamento. Se usares Cloudflare, mantém HTTPS até ao servidor de origem e exclui api.php, index.php e a página inicial de regras de cache. Não introduzas scripts de terceiros na página.
+
+Requisitos recomendados
+• PHP 8.3 a 8.5 com PDO MySQL, OpenSSL, sessões, JSON, hash e filter. Usa PHP 8.4 ou 8.5.
+• MariaDB 10.6+ ou MySQL 8 com InnoDB e utf8mb4. Testado localmente em MariaDB 11.4.8 com PHP 8.5.12.
+• Os ficheiros e o catálogo são enviados diretamente do navegador para o canal privado na conta Telegram. A API PHP só aceita pedidos de gestão em JSON.
+• Navegador moderno com Web Crypto, WebAssembly e WebSockets. O servidor não precisa de Node.js, Composer, serviços permanentes nem controladores.
+
+2. Instalar numa pasta vazia
+
+No DirectAdmin cria o domínio ou subdomínio, ativa o certificado e cria uma base MySQL vazia com utilizador próprio. Guarda os nomes completos, incluindo o prefixo atribuído pelo alojamento. A conta precisa de criar as tabelas e de ler, inserir, atualizar e apagar registos.
+
+Abre o Gestor de Ficheiros e confirma a raiz pública real do subdomínio. O pacote contém duas pastas que têm de ficar lado a lado. Se a raiz pública for /home/u66544/domains/teledisk.antoniofradique.net/public_html, extrai o ZIP em /home/u66544/domains/teledisk.antoniofradique.net/ e confirma os seguintes caminhos relativos.
+
+    public_html/index.php
+    public_html/api.php
+    public_html/assets/
+    public_html/manifest.webmanifest
+    public_html/sw.js
+    private/config.example.php
+    private/core.php
+    private/mailer/
+    private/cleanup.php
+
+Se o DirectAdmin apontar para uma subpasta de outro site, cria primeiro uma raiz pública independente. A pasta private não pode ficar exposta por nenhum site. Evita sobrepor ficheiros de um site existente. Mantém os ficheiros .htaccess. O ZIP do código-fonte serve para desenvolvimento e não deve ser extraído na zona pública.
+
+Em private, duplica config.example.php com o nome config.php. Preenche os dados reais.
+• url é o endereço HTTPS do site sem barra final.
+• dsn deve seguir o modelo mysql:host=localhost;dbname=UTILIZADOR_teledisk;charset=utf8mb4
+• user e password são as credenciais MySQL.
+• secret é uma sequência aleatória única com pelo menos 32 caracteres, por exemplo 64 caracteres hexadecimais de um gestor de palavras-passe. Esta chave também protege o SMTP e os segredos 2FA. Guarda uma cópia segura e não a alteres após a instalação.
+• from é o email remetente autorizado.
+
+
+Mantém as aspas do PHP. Escapa apóstrofos e barras invertidas nos valores. Dá a config.php apenas as permissões de leitura indispensáveis ao utilizador PHP, por exemplo 600 quando o servidor corre com o mesmo utilizador. Nunca envies chaves, códigos ou palavras-passe por chat. Guarda as cópias de segurança fora da pasta pública.
+
+3. Primeiro acesso
+
+Abre o site, escolhe Português, introduz a chave de instalação definida em secret e cria a conta de administrador com uma palavra-passe exclusiva de 12 a 72 bytes. A aplicação cria as tabelas td_ automaticamente. O registo público começa desligado.
+
+No separador Administração, configura remetente, servidor SMTP, porta e credenciais. A porta 465 usa TLS direto e 587 ou 2525 usam STARTTLS. Sem servidor SMTP, o sistema tenta a função mail do PHP. Guarda e usa o botão de teste para enviar uma mensagem ao teu próprio endereço. Verifica a receção antes de ativar o registo e a confirmação de email. Os links de verificação e recuperação expiram em 30 minutos e são de utilização única. O registo exige a palavra-passe original para confirmar o email.
+
+Em Definições, ativa o segundo fator do TeleDisk. Lê o QR numa aplicação autenticadora, introduz o código e guarda o código de recuperação de utilização única. Se tiveres de entrar com o código de recuperação, desliga e volta a configurar o segundo fator em 10 minutos para criares um novo código. A reposição por email mantém o segundo fator. Se perderes ambos os meios não há recuperação automática.
+
+4. Ligar o Telegram
+
+O TeleDisk é um cliente independente da API do Telegram. Obtém credenciais próprias de aplicação em https://my.telegram.org/apps e consulta https://core.telegram.org/api/terms antes de disponibilizar o serviço.
+
+Por predefinição a configuração usa API ID 0 e API hash vazio. Cada pessoa introduz as suas credenciais de aplicação no navegador ao ligar. Para uma instalação com chaves comuns, o administrador pode guardar as credenciais da aplicação Web no painel. Estes dois valores passam a ser acessíveis aos utilizadores autenticados no navegador. Não uses credenciais de uma aplicação de terceiros nem uma chave secreta de servidor.
+
+O utilizador escolhe Ligar Telegram. Pode autorizar por QR num dispositivo já ligado ou introduzir o número internacional e o código enviado pelo Telegram quando disponível. Se a conta tiver verificação em dois passos, segue o pedido adicional. O código, a palavra-passe Telegram, as chaves de sessão e a frase de cifragem são tratados no navegador. As sessões são temporárias por predefinição. Não são guardadas no PHP. Em Definições é possível ligar outra conta ou desligar uma conta existente.
+
+Uma sessão Telegram permite agir com a identidade do utilizador, com acesso mais amplo do que uma pasta. Usa apenas uma instalação em que confies. Em computadores partilhados, mantém a opção de guardar a ligação desligada e desliga a conta antes de fechar o separador. Se a ligação falhar durante a saída ou o separador for fechado, verifica e termina sessões remanescentes em Telegram > Definições > Dispositivos.
+
+5. Ficheiros e compatibilidade
+
+A aplicação procura o canal privado TeleDisk com a marca #teledisk-v2 e pede confirmação antes de criar um novo. Mantém o canal privado, sem outros membros, sem grupo associado e sem eliminação automática. Não alteres as mensagens de serviço. Um canal duplicado ou que não seja exclusivo impede o acesso por precaução.
+
+O formato do catálogo é o do TeleDisk Desktop 1.1.0. Para o primeiro ensaio usa uma conta ou canal de teste e um ficheiro dispensável. Espera que o Desktop publique a última revisão e fecha-o antes de escrever na Web. Volta a abrir o Desktop e confirma o conteúdo, incluindo um ficheiro cifrado. Usa Atualizar antes de alternar entre dispositivos. A aplicação verifica a revisão antes e depois da escrita. Não existe bloqueio atómico global entre dispositivos. Uma edição simultânea pode exigir recuperação manual. Mantém uma cópia independente dos ficheiros importantes. O formato antigo Xerife TeleDisco não é migrado.
+
+Clica numa pasta para abrir e usa os três pontos para as ações. Arrasta ficheiros ou usa Enviar ficheiros. Nomes repetidos permitem guardar uma nova versão. A pesquisa abrange o catálogo. A reciclagem e as versões permitem recuperar conteúdo e não eliminam as mensagens originais. O cancelamento de um envio pode deixar blocos sem referência no canal. O Telegram pode limitar ou atrasar operações.
+
+A cifragem opcional em Definições usa scrypt e AES-256-GCM para novos envios. Os nomes, tamanhos e catálogo ficam visíveis na conta Telegram. A frase não é recuperável. Para ler um ficheiro com uma frase diferente, desliga a cifragem de novos envios e fornece a frase do ficheiro quando pedida. As transferências grandes usam partes de 16 MiB. A pré-visualização lê os intervalos pedidos pelo navegador. Depende dos formatos suportados e de um service worker ativo. O download sem seletor de gravação direta tem um teto de 512 MiB na aplicação, podendo a memória disponível impor um limite inferior.
+
+Sincronizar pasta copia alterações locais para o destino selecionado a cada cinco minutos enquanto o separador está ativo num navegador que suporte o seletor de diretórios. Não propaga eliminações locais. Verifica o nome e a data dos ficheiros antes de iniciar. Outros navegadores permitem uma importação pontual se suportarem a seleção de pastas. A instalação PWA está disponível no menu dos navegadores compatíveis. O funcionamento requer Internet. A montagem de uma letra de unidade e a sincronização com o navegador fechado continuam a depender do Desktop.
+
+6. Armazenamento no Telegram e administração
+
+As quotas de cada plano são aplicadas no navegador, por conta Telegram ligada ao TeleDisk Web. Com 0 MiB, o TeleDisk não impõe uma quota. Um valor positivo limita o tamanho total dos ficheiros ativos. Versões antigas e reciclagem não entram no cálculo. O limite não controla o Desktop, outros clientes ou as regras do Telegram. Reduzir o valor não apaga ficheiros.
+
+Ao atualizar da beta 2, as duas quotas começam em 0. Preserva private/config.php. As antigas ligações públicas deixam de funcionar. O pacote não apaga dados antigos. Confirma no MySQL se existem cópias anteriores nas tabelas td_pieces e td_shares e revê a retenção de backups do alojamento. Novas instalações não criam estas tabelas.
+
+Para a limpeza periódica dos dados do sistema, configura a tarefa cron no DirectAdmin de hora a hora, ao minuto 17. Ajusta o caminho e a versão do PHP.
+
+    /opt/alt/php84/usr/bin/php /home/u66544/domains/teledisk.antoniofradique.net/private/cleanup.php
+
+O script elimina tokens expirados, contadores antigos e eventos com mais de 30 dias. Existem também limpezas durante a utilização do site.
+
+7. Antes de abrir os registos ao público
+
+Confirma HTTPS, a proteção de private, o teste SMTP, a recuperação de conta e o acesso por duas contas distintas. Testa o QR, o segundo fator, os envios e a recuperação com o Telegram real. Não publiques até reveres os requisitos do Telegram, a política de privacidade, as quotas e o plano de cópias de segurança. O pacote foi testado localmente com a camada Telegram simulada e correio intercetado em ambiente de teste. Não inclui sessões nem chaves reais.
+
+Transferências diretas na versão beta 6
+
+Os conteúdos seguem entre o navegador e o Telegram. O alojamento mantém a aplicação, as contas Web e os dados de autenticação. Não é preciso criar uma pasta para ficheiros de utilizadores no servidor. O navegador e o sistema operativo podem usar memória virtual e espaço local para as descargas escolhidas pelo utilizador.
+
+Se o envio for interrompido, mantém o separador aberto e volta a selecionar o mesmo original. Fechares o separador elimina a informação temporária de retoma. Para proteger o catálogo, atualiza primeiro todos os clientes para Desktop 1.3.0 e Web beta 6 ou posteriores. Exporta o catálogo para um local seguro e guarda a frase de desbloqueio. Não é possível recuperá-la. O catálogo contém referências e não substitui uma cópia dos ficheiros. A proteção do catálogo é independente da cifragem dos novos conteúdos e não altera mensagens antigas.
+
+
+TeleDisk Web 1.0.0 beta 7
+
+A pesquisa do canal privado inclui as conversas arquivadas e tolera contactos eliminados ou incompletos. Uma pesquisa inconclusiva impede a criação de outro canal. O TeleDisk verifica a propriedade e a privacidade do canal antes de abrir o catálogo.
+Se o Telegram aceitar a autenticação e a leitura falhar por um problema temporário, escolhe Tentar novamente no mesmo separador. Cancelar pede ao Telegram que encerre essa sessão. Para confirmar as sessões ativas, abre Telegram → Definições → Dispositivos.
+Sem ativar a opção de manter a ligação, a sessão Telegram é temporária. A aplicação também termina a sessão após 30 minutos sem atividade se não houver uma tarefa em curso.
+
+
+TeleDisk Web 1.0.0 beta 8
+
+Se o Telegram pedir uma pausa ao abrir a unidade, mantém este separador aberto. O contador apresenta o tempo que falta, incluindo um segundo de margem. Nas primeiras duas pausas de até dois minutos por leitura, o TeleDisk retoma automaticamente o pedido interrompido. Em esperas maiores ou repetidas, o botão Tentar novamente fica disponível no final da contagem. Podes cancelar a qualquer momento. A retoma automática aplica-se apenas a leituras. Não envia códigos nem cria canais.
+
+
+TeleDisk Web 1.0.0 beta 9
+
+Em Ligar Telegram, seleciona “Manter o Telegram ligado neste navegador” apenas no teu dispositivo pessoal. Autoriza por QR ou telefone uma vez e aguarda a abertura dos ficheiros. Podes fechar o navegador. Ao voltares, usa o mesmo perfil e, se necessário, entra na mesma conta TeleDisk. O navegador tenta recuperar a ligação. Se estiver aberta noutro separador, fecha esse separador e escolhe Tentar novamente. A sincronização e os envios não continuam com o navegador fechado.
+
+A autorização do Telegram fica cifrada no IndexedDB do navegador. A recuperação requer a chave local do navegador e um fator calculado pelo PHP para a conta autenticada. Os códigos, a palavra-passe e as frases de cifragem não são guardados por esta opção. Não são enviados ficheiros nem a autorização Telegram ao PHP. Volta a introduzir a frase de um catálogo protegido quando pedida.
+Em Definições → Contas, Desligar remove a ligação escolhida. Terminar sessão remove as ligações guardadas dessa conta neste navegador. Se necessário, revoga sessões antigas no Telegram em Definições → Dispositivos. Limpar dados do site, usar navegação privada, mudar a palavra-passe do TeleDisk ou revogar a sessão no Telegram pode exigir nova autorização.
+Para atualizar da beta 8, extrai o pacote de atualização no diretório que contém public_html. Inclui api.php, o novo módulo JavaScript, app.js e index.php. Preserva private/config.php. Não é necessária uma migração da base de dados.
+
+
+TeleDisk Web 1.0.0 beta 10
+
+Abre um áudio, vídeo, imagem ou PDF em Os meus ficheiros. A pré-visualização privada usa os intervalos pedidos pelo leitor do navegador. Podes avançar e recuar num vídeo compatível antes de receberes o ficheiro completo. O limite de 256 MiB foi retirado. Os blocos são lidos do Telegram no navegador. O TeleDisk guarda até quatro blocos recentes em memória por pré-visualização e não adiciona conteúdos pessoais à cache persistente. O navegador e o sistema operativo gerem os seus próprios buffers e podem utilizar espaço temporário. Um leitor pode pedir o ficheiro todo.
+
+Usa HTTPS e um navegador com service workers ativos. Se um formato ou codec não for suportado, usa Descarregar para guardar uma cópia local. A integridade de ficheiros inteiros é verificada ao descarregar. A pré-visualização de um intervalo isolado não calcula o hash do ficheiro completo. Os blocos cifrados são autenticados individualmente. Fechar a janela da pré-visualização invalida a leitura. Não há links públicos nem códigos para incorporar ficheiros.
+
+Para atualizar da beta 9, extrai a atualização no diretório que contém public_html. Mantém a configuração e a base de dados. Recarrega o TeleDisk depois de concluíres transferências em curso. Para os testes adicionais usa node tests/audio.mjs e node tests/media.mjs. O teste de vídeo requer FFmpeg com libvpx-vp9.
+
+
+TeleDisk Web 1.0.0 beta 11
+
+Se a leitura normal falhar, o leitor tenta abrir MP4 com MediaSource no próprio navegador. Este modo requer um ficheiro MP4 convencional com índice e codecs compatíveis. Não converte os codecs nem cria ficheiros no alojamento. Os blocos, o índice e os segmentos de reprodução usam memória. O navegador pode usar espaço temporário.
+
+Para atualizar a beta 10, extrai o pacote de atualização na pasta que contém public_html e recarrega a página após as transferências. O teste de MP4 requer FFmpeg com libx264 e AAC. Executa node tests/media.mjs também com TD_NO_SW=1 para verificar o segundo leitor.
+
+TeleDisk Web 1.0.0 beta 12
+
+Menu acessível por teclado no telemóvel e limpeza das caches antigas da interface. PHPMailer 7.5.0, Lucide 1.90.0 e Playwright 1.66.0. Para atualizar a beta 11, extrai o pacote de atualização na pasta que contém public_html e private. Mantém private/config.php. Termina as transferências e recarrega os separadores abertos.
+
+Se a sessão estiver aberta noutro separador, fecha-o e escolhe Tentar novamente. A aplicação pode esperar até três segundos pela libertação da sessão. Se o outro separador continuar a usá-la, a sessão mantém-se nesse separador.

@@ -2,13 +2,9 @@
   <title id="title">TeleDisk · Fradiqueland</title>
   <defs>
     <linearGradient id="night" x2="1" y2=".35">
-      <stop stop-color="#08122c"/><stop offset="1" stop-color="#153871"/>
+      <stop stop-color="#08122c"/><stop offset="1" stop-color="#42329c"/>
     </linearGradient>
-    <linearGradient id="ice" x2="1" y2=".4">
-      <stop stop-color="#a1fff1"/><stop offset="1" stop-color="#38c9ff"/>
-    </linearGradient>
-    <path id="layer" d="M-89 -6 Q-101 0 -89 6 L-10 45 Q0 50 10 45 L89 6 Q101 0 89 -6 L10 -45 Q0 -50 -10 -45Z"/>
-    <g id="orbit" fill="none" stroke="#64ddff" stroke-width="1.5">
+    <g id="orbit" fill="none" stroke="#bdb2ff" stroke-width="1.5">
       <ellipse cx='1080' cy='155' rx='148' ry='425' transform='rotate(-58 1080 155)' opacity='0.28'/>
       <ellipse cx='1080' cy='155' rx='148' ry='425' transform='rotate(-55 1080 155)' opacity='0.28'/>
       <ellipse cx='1080' cy='155' rx='148' ry='425' transform='rotate(-52 1080 155)' opacity='0.28'/>
@@ -42,14 +38,10 @@
   <rect width="1200" height="300" rx="22" fill="url(#night)"/>
   <clipPath id="frame"><rect width="1200" height="300" rx="22"/></clipPath>
   <use href="#orbit" clip-path="url(#frame)"/>
-  <g transform="translate(178 150)">
-    <use href="#layer" y="36" fill="#435eff"/>
-    <use href="#layer" fill="#209eff" stroke="#091935" stroke-width="7"/>
-    <use href="#layer" y="-36" fill="url(#ice)" stroke="#091935" stroke-width="7"/>
-    <path fill="#091935" d="M-48 -40 L8 -68 L25 -59 L5 -49 L52 -26 L34 -17 L-13 -40 L-31 -31Z"/>
-  </g>
+  <g transform="translate(90 70) scale(1.6)"><defs><linearGradient id="a" x2=".8" y2="1"><stop stop-color="#8974ff"/><stop offset="1" stop-color="#4a31cf"/></linearGradient></defs><rect width="100" height="100" rx="25" fill="url(#a)"/><path d="M17 58 30 30Q33 24 41 24H60Q67 24 70 30L83 58Z" fill="#c9c4ff"/><rect x="15" y="49" width="70" height="28" rx="12" fill="white"/><path d="M28 63h21" stroke="#5641cf" stroke-width="6" stroke-linecap="round"/><circle cx="69" cy="63" r="6" fill="#0bb597"/></g>
   <g font-family="DejaVu Sans, sans-serif" font-weight="bold">
-    <text x="311" y="126" font-size="19" letter-spacing="6" fill="#70e7ef">FRADIQUELAND</text>
-    <text x="304" y="212" font-size="94" letter-spacing="-5" fill="#f3f8ff">Tele<tspan fill="#68e8f4">Disk</tspan></text>
+    <text x="307" y="88" font-size="19" letter-spacing="6" fill="#70e7ef">FRADIQUELAND</text>
+    <text x="304" y="180" font-size="94" letter-spacing="-5" fill="#f3f8ff">Tele<tspan fill="#bfb6ff">Disk</tspan></text>
+    <text x="308" y="229" font-size="26" font-weight="normal" fill="#d9dcfa">Os teus ficheiros no Telegram</text>
   </g>
 </svg>

@@ -109,3 +109,8 @@ dialog form .field{min-width:0}
 .keyOptions label:has(:checked){background:#e6f5ee;border-color:#07674e;color:#075e48}
 .keyOptions label:has(:disabled){opacity:.65;cursor:default}
 .keyOptions input{flex:0 0 19px;width:19px;height:19px;min-height:0;accent-color:#07674e;margin:0}
+
+#codeWait:not([hidden]){display:flex;align-items:center;gap:14px;padding:13px 15px;border-radius:14px;background:#e6f5ee}
+#codeWait p{flex:1;color:#103f35}
+#codeSeconds{font-size:20px;font-variant-numeric:tabular-nums;color:#075e48;white-space:nowrap}
+#login button:disabled{background:#617770;cursor:default}

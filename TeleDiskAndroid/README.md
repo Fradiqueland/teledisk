@@ -1,6 +1,6 @@
 # TeleDisk for Android
 
-**0.5.0** · Android 10 or later · 10 languages
+**0.5.1** · Android 10 or later · 10 languages
 
 Browse the same private Telegram channel as TeleDisk Desktop and Web. The app bundles its interface, Telegram client and catalog code inside the APK. It uses Android System WebView to run them and connects directly to Telegram over secure WebSockets. No TeleDisk Web account or PHP server is required.
 
@@ -18,7 +18,7 @@ Open the download link on your phone or scan this QR code from another screen.
 
 <img src="../.github/assets/android.png" width="196" alt="QR code for the Android APK on GitHub">
 
-Install this APK over an official 0.1.x, 0.2.0, 0.3.0 or 0.4.0 build to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
+Install this APK over an official 0.1.x, 0.2.0, 0.3.0, 0.4.0 or 0.5.0 build to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
 
 ## Check for updates
 
@@ -33,6 +33,8 @@ The check contacts GitHub only on request and sends no Telegram account data. It
 3. With one phone, choose **Phone number**, include the country code and enter the latest sign-in code. For QR sign-in, use another device with the correct Telegram account. Open **Settings → Devices → Link Desktop Device** there and scan the code on the Android screen. Enter your Telegram two-step verification password if requested.
 4. TeleDisk finds your private channel automatically. If asked to create one when you already have files, check the Telegram account first. Keep the channel private, with no other members, linked discussion group or auto-delete. Preserve the channel name, description and messages. Enter your catalog passphrase if prompted.
 5. Create a folder and upload a small test file. Tap it to download it and select a destination. TeleDisk checks the size and stored hashes before writing to the destination. Keep a separate backup. Finish transfers on one device and refresh on the other before editing.
+
+If Telegram limits code requests, the timer shows how long to wait. When **Try again** becomes available, tap it to request a code. TeleDisk does not automatically request another code after this limit. A short wait while opening the file list resumes the interrupted read automatically.
 
 The author panel also includes the [website](https://antoniofradique.net/), nine social links, PDF tutorial, six other editions, GitHub Releases and licenses. External links open outside the app.
 
@@ -115,7 +117,7 @@ In **Settings**, choose **Encrypt catalogue and names** and keep the passphrase 
 
 ## Feature comparison
 
-| Task | Android 0.5.0 | Desktop 1.4.2 | Web 1.0.0 beta 13 |
+| Task | Android 0.5.1 | Desktop 1.4.2 | Web 1.0.0 beta 13 |
 | --- | --- | --- | --- |
 | Ten languages, author links and connection help | Yes | Yes | Yes |
 | Telegram phone or QR sign-in and two-step verification | Yes | Yes | Yes, after Web sign-in |
@@ -143,7 +145,7 @@ Use Linux with Node.js 24, JDK 21, Python 3, curl, zip, unzip and the Android SD
 npm ci --prefix TeleDiskWeb --ignore-scripts
 cd TeleDiskAndroid
 ./build.sh
-adb install -r out/TeleDisk-0.5.0.apk
+adb install -r out/TeleDisk-0.5.1.apk
 ```
 
 The build generates a local development signing key in `out/`. Keep it private for updates to your test installation. Builds signed with another key cannot update it. For release signing, set `TD_ANDROID_KEYSTORE` and `TD_ANDROID_PASSWORD_FILE` to paths outside the repository.

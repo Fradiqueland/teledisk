@@ -83,7 +83,14 @@ public final class DeviceChecks extends Instrumentation {
     private void checkScreenOff()throws Exception{
         until("document.querySelector('#login') && document.body.innerText.includes('emulator')");
         js("(()=>{const f=document.querySelector('#login');f.apiId.value='12345';f.apiHash.value='0'.repeat(32);"+
-            "f.phone.value='+351900000000';f.requestSubmit()})()");
+            "f.phone.value='+351900000000';window.codeDelay=27;f.requestSubmit()})()");
+        until("document.querySelector('#codeSeconds').textContent==='27 s' && document.querySelector('#login button').disabled");
+        until("document.querySelector('#codeSeconds').textContent==='26 s'");
+        js("document.querySelector('#login').requestSubmit()");
+        Thread.sleep(14000);
+        until("document.querySelector('#codeWait').hidden && !document.querySelector('#login button').disabled");
+        check("1".equals(js("window.phoneRequests")));
+        js("document.querySelector('#login button').click()");
         until("document.querySelector('#add')");
         js("(()=>{window.holdNext=true;const u=document.querySelector('#upload'),d=new DataTransfer();"+
             "d.items.add(new File([new Uint8Array(1050000)],'asleep.bin'));u.files=d.files;u.onchange({target:u})})()");

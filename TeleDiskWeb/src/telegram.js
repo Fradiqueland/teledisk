@@ -11,7 +11,7 @@ export class TelegramDisk{
   constructor(client,user){this.client=client;this.user=user;this.label=user.displayName;this.id=String(user.id)}
   static client(apiId,apiHash){
     if(!Number.isSafeInteger(apiId)||apiId<1||apiId>2147483647||!/^[a-f0-9]{32}$/i.test(apiHash))throw Error('invalid')
-    const middlewares=[openingReads(()=>client.openingDrive),...networkMiddlewares.basic()]
+    const middlewares=[openingReads(()=>client.openingDrive,typeof __TELEDISK_ANDROID__!=='undefined'&&__TELEDISK_ANDROID__),...networkMiddlewares.basic()]
     const client=new TelegramClient({apiId,apiHash,network:{middlewares},storage:new MemoryStorage(),initConnectionOptions:{...identity}})
     return client
   }

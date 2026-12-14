@@ -9,8 +9,12 @@ export function floodSeconds(error){
  const seconds=match[1]==='%d'?error.seconds:Number(match[1])
  return Number.isSafeInteger(seconds)&&seconds>=0?Math.max(1,seconds):0
 }
-export function openingReads(getContext){
+export function openingReads(getContext,manualCode=false){
  return async (ctx,next)=>{
+   // The Android login form handles timed limits itself, including short ones.
+   if(manualCode&&ctx.request._==='auth.sendCode'){
+     return next({...ctx,params:{...ctx.params,floodSleepThreshold:0}})
+   }
    const state=getContext()
    if(!state||!reads.has(ctx.request._))return next(ctx)
    const request={...ctx,params:{...ctx.params,floodSleepThreshold:0}}

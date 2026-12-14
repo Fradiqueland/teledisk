@@ -30,3 +30,20 @@ test('Never automatically replay writes, authentication, unknown errors or reads
  assert.equal(await openingReads(()=>null)({request:{_:'messages.getDialogs'}},async()=>pause),pause)
  assert.equal(floodSeconds({text:'FLOOD_WAIT_UNKNOWN'}),0)
 })
+
+test('Android surfaces a short code-request limit without automatic replay',async()=>{
+ const signal=new AbortController().signal
+ const ctx={request:{_:'auth.sendCode'},params:{abortSignal:signal}}
+ const limited={_:'mt_rpc_error',errorCode:420,errorMessage:'FLOOD_WAIT_3'}
+ let calls=0
+ const result=await openingReads(()=>null,true)(ctx,async q=>{
+   calls++
+   assert.equal(q.params.abortSignal,signal)
+   assert.equal(q.params.floodSleepThreshold,0)
+   return limited
+ })
+ assert.equal(result,limited)
+ assert.equal(calls,1)
+ assert.equal(floodSeconds({text:'FLOOD_WAIT_%d',seconds:27}),27)
+ await openingReads(()=>null)(ctx,async q=>assert.equal(q,ctx))
+})

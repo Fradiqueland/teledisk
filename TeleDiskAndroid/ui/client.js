@@ -2,6 +2,8 @@ import {defaults,prefs,setup,progress as report,transfer,transferRemote,networkE
 import {destinations,edit,exportIndex,importIndex,media} from './tools.js'
 import {mount,mounted,publish,unmount,writable,providerChange} from './mount.js'
 import {syncFolder} from './folder.js'
+import {countdown,waitForRead} from './countdown.js'
+import {floodSeconds} from '../../TeleDiskWeb/src/flood.js'
 import {mobile,preferredLanguage} from './mobile.js'
 import {apkUrl,stableVersion,newer} from './update.js'
 import QRCode from 'qrcode'
@@ -168,7 +170,26 @@ function render(){
  main.insertAdjacentHTML('beforeend',`<div class="center">${button('author','Antonio Fradique · '+author(),'external','')}</div>`)
  $('#author').onclick=showAuthor
 }
+// A Telegram code request needs a new user action after the wait.
+// Keep the deadline when changing language or switching to QR and back.
+let codeDeadline=0,stopCodeTimer
+function showCodeWait(){
+ stopCodeTimer?.()
+ const form=$('#login')
+ if(!form)return
+ const btn=form.querySelector('button.primary'),message=$('#codeWait')
+ const phone=form.elements.method.value==='phone'
+ function paint(left){
+   btn.disabled=left>0
+   message.hidden=!left
+   $('#codeSeconds').textContent=left+' s'
+   $('#connectLabel').textContent=T(phone&&codeDeadline?'tgRetry':'connect')
+ }
+ if(phone&&codeDeadline)stopCodeTimer=countdown(codeDeadline,paint)
+ else paint(0)
+}
 function login(){
+ stopCodeTimer?.()
  main.innerHTML=`<section class="hero"><small>ANDROID · ${version}</small><h1>${T('tag')}</h1>
  <p>${mobile('intro')}</p></section>
  ${stored?`<section class="card stack">${button('resume',T('connect'),'connect','primary')}${button('forget',mobile('forget'))}${button('eraseKeys',mobile('eraseKeys'),'trash','danger')}</section>`:
@@ -180,7 +201,8 @@ function login(){
  <div id="number">${field('phone','phone','tel','','required pattern="[+][1-9][0-9]{6,14}" placeholder="+…" autocomplete="tel"')}</div>
  ${check('remember',mobile('stay'),false)}
  <p>${mobile('privacy')}</p>
- <button class="primary">${ic('connect')}${T('connect')}</button></form>`}`
+ <div id="codeWait" hidden><p>${T('tgWait')}</p><strong id="codeSeconds" role="timer" dir="ltr"></strong></div>
+ <button class="primary">${ic('connect')}<span id="connectLabel">${T('connect')}</span></button></form>`}`
  if(stored){
    $('#eraseKeys').onclick=()=>run(mobile('eraseKeys'),eraseLocal)
    $('#resume').onclick=()=>run(T('connect'),async signal=>connect(JSON.parse(await native('resume')),signal,true))
@@ -191,10 +213,15 @@ function login(){
    return
  }
  const form=$('#login')
- form.elements.method.onchange=e=>{form.elements.phone.disabled=$('#number').hidden=e.target.value==='qr'}
+ form.elements.method.onchange=e=>{
+   form.elements.phone.disabled=$('#number').hidden=e.target.value==='qr'
+   showCodeWait()
+ }
+ showCodeWait()
  form.onsubmit=e=>{
    e.preventDefault()
    const data=Object.fromEntries(new FormData(form))
+   if(data.phone&&Date.now()<codeDeadline)return
    data.apiId=Number(data.apiId)
    if(data.apiId<1||data.apiId>2147483647){form.elements.apiId.focus();notice('API ID · 1–2147483647');return}
    run(T('connect'),signal=>connect(data,signal,false))
@@ -223,18 +250,23 @@ async function connect(data,signal,resume){
          if($('canvas'))QRCode.toCanvas($('canvas'),url,{width:240,margin:2}).catch(()=>controller.abort())
        },async()=>{await finish();return (await ask('Telegram · 2FA',(passwordAttempts++?'<p>'+T('key')+'</p>':'')+field('two','password','password','','required autocomplete="off"'))).two},
        signal,data.phone,async()=>(await ask('Telegram',(codeAttempts++?'<p>'+T('tgCode')+'</p>':'')+'<p>'+mobile('codeHint')+'</p>'+field('code','code','text','','required autocomplete="one-time-code"'))).code.trim())
+     }catch(e){
+       const seconds=floodSeconds(e)
+       if(!data.phone||!seconds||signal.aborted)throw e
+       codeDeadline=Date.now()+seconds*1000
+       showCodeWait()
+       $('#codeWait').scrollIntoView({block:'nearest'})
+       return
      }finally{await finish()}
+     codeDeadline=0
    }
    signal.throwIfAborted()
    remote.requestPass=()=>phrase(T('unlockCatalog'))
    const drive=new Drive(transferRemote(remote))
    await remote.opening(signal,async(seconds,canRetry)=>{
      if(!canRetry)throw Error('tgWait')
-     update('Telegram · '+seconds+' s')
-     await new Promise((resolve,reject)=>{
-       const id=setTimeout(resolve,seconds*1000)
-       signal.addEventListener('abort',()=>{clearTimeout(id);reject(Error('cancelled'))},{once:true})
-     })
+     await waitForRead(seconds,signal,left=>update('Telegram · '+left+' s'))
+     update(T('connect'))
    },async()=>{
      await remote.locate(async()=>{
        if(resume)throw Error('channelRead')

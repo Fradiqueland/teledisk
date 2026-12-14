@@ -1,6 +1,14 @@
 import {crypt} from './vault.js'
 export class TelegramDisk {
   static async connect(id,hash,qr,password,signal,phone,code){
+    if(phone){
+      window.phoneRequests=(window.phoneRequests||0)+1
+      if(window.codeDelay){
+        const seconds=window.codeDelay
+        window.codeDelay=0
+        throw Object.assign(Error('limited'),{text:'FLOOD_WAIT_%d',seconds})
+      }
+    }
     if(id===12346){
       await code()
       await code()
@@ -24,7 +32,10 @@ export class TelegramDisk {
     this.docs=cloud.docs
     this.blocks=cloud.blocks
   }
-  async opening(signal,wait,run){return run()}
+  async opening(signal,wait,run){
+    if(window.readDelay)await wait(window.readDelay,true)
+    return run()
+  }
   async locate(confirm){if(window.confirmChannel)await confirm()}
   async check(){}
   async close(){window.cloud=null}

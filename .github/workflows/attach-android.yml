@@ -1,0 +1,50 @@
+name: Attach verified Android release
+on:
+  push:
+    branches: [publish/android-v0.7.0]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify the signed APK and upload to the draft
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=android-v0.7.0
+          apk=TeleDisk-0.7.0.apk
+          echo "9651b626d143cdd369eb7be641702458ff01d8e96841e50a1c9337726b7484d5  $apk" | sha256sum -c
+          sha256sum -c "$apk.sha256"
+          test "$(gh release view "$tag" --json isDraft,isPrerelease --jq '.isDraft and (.isPrerelease | not)')" = true
+          gh release upload "$tag" "$apk" "$apk.sha256"
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the previous signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download android-v0.6.0 --pattern TeleDisk-0.6.0.apk --dir packages
+          echo "52a574678100acc18e06167f1850f6c6bfd6d240f51b30a7e50f5f740cd938c5  packages/TeleDisk-0.6.0.apk" | sha256sum -c
+          sudo chown "$USER" /dev/kvm
+      - name: Test the signed 0.6.0 to 0.7.0 upgrade
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: bash packages/upgrade.sh

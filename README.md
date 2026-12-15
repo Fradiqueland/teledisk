@@ -20,7 +20,7 @@
 | **Windows portable x64** | [Portable ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-Windows-Portable.zip) | Extract all files and open `TeleDisk.exe`. Keep the `TeleDisk-data` folder. |
 | **macOS · Apple Silicon** | [Apple Silicon ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-macOS-Apple-Silicon.zip) | For M-series Macs. Extract and open `Install-TeleDisk.command`. |
 | **macOS · Intel** | [Intel ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-macOS-Intel.zip) | For Intel Macs. Extract and open `Install-TeleDisk.command`. |
-| **TeleDisk PDF Tutorial** | [Tutorial ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-PDF-Tutorial.zip) | Extract the PDF and select your language on the cover. The guide covers the desktop and web editions in 10 languages. |
+| **TeleDisk PDF Tutorial** | [Tutorial ZIP](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-PDF-Tutorial.zip) | Extract the PDF and select your language on the cover. Use the Android and Trash shortcuts at the top of each chapter. |
 | **Web** | [Open TeleDisk Web](https://teledisk.antoniofradique.net/) | Use a browser or [host your own instance](TeleDiskWeb/README.md). |
 | **Android 10+** | [Download APK](https://github.com/Fradiqueland/teledisk/releases/download/android-latest/TeleDisk.apk) | [Background transfers](TeleDiskAndroid/README.md#background-transfers) · [Encrypted sync after restart](TeleDiskAndroid/README.md#encrypted-sync-after-restart) · [Android file manager](TeleDiskAndroid/README.md#use-the-android-file-manager) · [Check for updates](TeleDiskAndroid/README.md#check-for-updates) · 10 languages. |
 
@@ -70,6 +70,11 @@ https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDi
 </details>
 
 ![Drive overview showing indexed storage, folders and a transfer in progress](.github/assets/drive.png)
+
+## Moving and recovering files
+
+- **Android 0.6.0** · Open a folder, tap **Android ⇄ TeleDisk**, then choose the direction and the items. To move files, select **Move** and wait for verification. Cancel the last prompt to keep both copies. See the [transfer guide](TeleDiskAndroid/README.md#copy-or-move-multiple-files-and-folders).
+- **Desktop 1.4.3, Android 0.6.0 and Web beta 14** · In **Trash**, check individual entries or use **Select all**. Review the count before confirming **Delete selected**. This removes those entries from the shared catalog. Original Telegram messages and previous versions are kept.
 
 ## Your first upload
 

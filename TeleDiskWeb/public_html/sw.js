@@ -1,9 +1,9 @@
 // Never cache private data, Telegram sessions, password links or responses from PHP.
 self.addEventListener('install',()=>self.skipWaiting())
-const staticCache='td-static-5'
+const staticCache='td-static-6'
 self.addEventListener('activate',e=>e.waitUntil(Promise.all([
  self.clients.claim(),
- ...['td-static-1','td-static-2','td-static-3','td-static-4'].map(async name=>{
+ ...['td-static-1','td-static-2','td-static-3','td-static-4','td-static-5'].map(async name=>{
    try{await caches.delete(name)}catch{}
  })
 ])))

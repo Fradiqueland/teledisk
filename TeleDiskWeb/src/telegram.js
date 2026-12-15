@@ -1,4 +1,4 @@
-const identity=typeof __TELEDISK_ANDROID__!=='undefined'&&__TELEDISK_ANDROID__?{deviceModel:'TeleDisk Android',appVersion:__TELEDISK_ANDROID_VERSION__}:{deviceModel:'TeleDisk Web',appVersion:'1.0.0-beta.13'}
+const identity=typeof __TELEDISK_ANDROID__!=='undefined'&&__TELEDISK_ANDROID__?{deviceModel:'TeleDisk Android',appVersion:__TELEDISK_ANDROID_VERSION__}:{deviceModel:'TeleDisk Web',appVersion:'1.0.0-beta.14'}
 import {openingReads} from './flood.js'
 import {ownedChannels} from './channels.js'
 import {sealed,crypt} from './vault.js'

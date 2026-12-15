@@ -125,7 +125,9 @@ async function render(){
  $('#actions').innerHTML=btn('refresh','refresh','refresh','square')+(page==='files'?btn('folder','folder','folder')+btn('upload','upload','upload','primary'):'')
  if(['trash','version'].includes(page)){
    const h=Object.values(idx.meta.history||{}).filter(h=>h.kind===page&&!h.restored).sort((a,b)=>b.time-a.time)
-   body.innerHTML=`<div class="panel">${h.map(n=>`<div class="member"><span class="wrap">${esc(n.path)}<small>${date(n.time)}</small></span>${btn('restore','restore','restore','',n.id)}</div>`).join('')||empty()}</div>`;return
+   const trash=page==='trash'
+   const tools=trash&&h.length?'<div class="bar">'+btn('pickAll')+'<span id="deleteSelection"></span></div>':''
+   body.innerHTML=`<div class="panel">${tools}${h.map(n=>`<div class="member">${trash?`<input type="checkbox" class="trashPick" data-trash="${esc(n.id)}" aria-label="${esc(n.path)}">`:''}<span class="wrap">${esc(n.path)}<small>${date(n.time)}</small></span>${btn('restore','restore','restore','',n.id)}</div>`).join('')||empty()}</div>`;return
  }
  const crumbs=['/',...folder.split('/').slice(1).filter(Boolean).map((_,i)=>folder.split('/').slice(0,i+2).join('/'))]
  body.innerHTML=`<div class="tools"><label class="search">${ic('search')}<input type="search" id="search" placeholder="${T('search')}" value="${esc(term)}"></label>
@@ -655,6 +657,18 @@ export async function click(a,v){
    return ['image','audio','video','pdf'].includes(kind(n))?access(n,'preview'):more(n)
  }
  case 'more':return more(items[+v])
+ case 'pickAll':{
+   const boxes=trashBoxes(),all=boxes.every(box=>box.checked)
+   for(const box of boxes)box.checked=!all
+   return updateSelection()
+ }
+ case 'purgeTrash':{
+   const drive=active,ids=trashBoxes().filter(box=>box.checked).map(box=>box.dataset.trash)
+   if(!ids.length)return
+   await confirmAction('purgeTrash',T('purgeWarn')+' ('+ids.length+')')
+   if(active!==drive||page!=='trash')throw Error('cancelled')
+   await drive.change(idx=>idx.purgeTrash(ids));notify(T('done'));return render()
+ }
  case 'restore':await active.change(idx=>idx.restore(v));notify(T('done'));return render()
 
  }
@@ -704,8 +718,15 @@ document.addEventListener('keydown',e=>{
    e.preventDefault();term=search.value='';pager=0;draw()
  }
 })
+const trashBoxes=()=>[...document.querySelectorAll('#body input[data-trash]')]
+function updateSelection(){
+ const boxes=trashBoxes(),count=boxes.filter(box=>box.checked).length
+ $('#body [data-act="pickAll"]').outerHTML=btn('pickAll',count===boxes.length?'pickNone':'pickAll')
+ $('#deleteSelection').innerHTML=count?btn('purgeTrash',T('purgeTrash')+' ('+count+')','trash','danger'):''
+}
 document.addEventListener('change',e=>{
  const el=e.target
+ if(el.matches('input[data-trash]'))updateSelection()
  if(el.id==='lang'){language(el.value);render().catch(report)}
  if(el.name==='account'){
    if(job){el.value=active.remote.id;return}

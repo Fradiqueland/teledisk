@@ -1,4 +1,6 @@
-# TeleDisk Web 1.0.0 beta 13
+# TeleDisk Web 1.0.0 beta 14
+
+Na beta 14, seleciona vários itens na reciclagem ou usa «Selecionar tudo». Confirma o número antes de eliminar. As versões anteriores e as mensagens originais do Telegram mantêm-se.
 
 A beta 13 compara o conteúdo das pastas por SHA-256 em blocos de 1 MiB, sem enviar o ficheiro ao alojamento. A comparação volta a ler os ficheiros locais de tamanho igual. Durante a mesma sessão de sincronização, uma alteração divergente no Telegram interrompe a cópia automática. Compara as versões antes de reativar a sincronização. Os nomes que só diferem em maiúsculas e minúsculas podem corresponder ao mesmo destino.
 

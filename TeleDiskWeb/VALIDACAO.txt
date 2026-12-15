@@ -1,3 +1,7 @@
+TeleDisk Web 1.0.0 beta 14 · 15 de dezembro de 2026
+
+Testes locais do catálogo, seleção da reciclagem, cancelamento e recuperação, interface e transporte simulado.
+
 TeleDisk Web 1.0.0 beta 13 · 12 de dezembro de 2026
 
 Validação local com transporte Telegram simulado e contas de teste. A interface foi verificada nos 10 idiomas em dois tamanhos. A simulação cobriu ficheiros diferentes com a mesma data e tamanho, edição remota durante a sincronização, percentagem antes da publicação do catálogo, sessão guardada, suspensão, 2FA, reprodução MP4 e WebM, áudio e PDF. Os testes interativos usaram PHP e SQLite. A validação não inclui instalação pública, envios de email externos nem acesso a contas reais.

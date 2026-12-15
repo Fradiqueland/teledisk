@@ -91,6 +91,9 @@ function tree(nodes, root='/') {
 function validate(data){
   if(data?.app!=='teledisk'||data.version!==2||!count(data.rev)||!Array.isArray(data.nodes)||!isRecord(data.meta))fail('Formato do índice inválido.');
   tree(data.nodes);
+  const removed=data.meta.purgedTrash;
+  if(removed!==undefined&&(!Array.isArray(removed)||new Set(removed).size!==removed.length||
+    removed.some(id=>typeof id!=='string'||!/^[a-z0-9_-]{1,128}$/i.test(id)||Object.hasOwn(Object.prototype,id))))fail('Histórico inválido.');
   const { history={},pastas={},sync={} }=data.meta;
   if(![history,pastas,sync].every(isRecord)||!isRecord(sync.chats??{})||!validDate(sync.ultimo??0))fail('Metadados inválidos.');
   for(const [id,h] of Object.entries(history)){
@@ -216,6 +219,17 @@ class IndexStore {
     const items=this._subtree(p);
     this.archive(p,'trash',items);this._detach(items);this.changed();
     return items.flatMap(n=>n.parts||[]);
+  }
+  purgeTrash(ids){
+    const history=this.meta.history||{};
+    if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||
+      ids.some(id=>typeof id!=='string'||!Object.hasOwn(history,id)||history[id].kind!=='trash'||history[id].restored!=null))
+      fail('A seleção da reciclagem mudou.','EINVAL');
+    // Keep only IDs to prevent a stale desktop catalogue from restoring deleted records.
+    const removed=new Set(this.meta.purgedTrash||[]);
+    for(const id of ids){delete history[id];removed.add(id)}
+    this.meta.purgedTrash=[...removed];
+    this.changed();return ids.length;
   }
   restore(id){
     const h=this.meta.history?.[id];

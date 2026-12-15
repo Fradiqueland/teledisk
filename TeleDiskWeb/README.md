@@ -1,8 +1,10 @@
-# TeleDisk Web 1.0.0 beta 13
+# TeleDisk Web 1.0.0 beta 14
 
 [Open TeleDisk Web](https://teledisk.antoniofradique.net/) · [Português](README.pt-PT.md) · [Desktop client](../TeleDisk/README.md)
 
 The browser connects directly to Telegram for your files and catalog. The PHP server manages web accounts, settings and technical events. Use a modern browser with Web Crypto, WebAssembly and WebSockets.
+
+In **Trash**, check individual entries or choose **Select all**, then **Delete selected**. Confirm the count before deleting. Previous versions and original Telegram messages are preserved.
 
 ## Self-hosting
 

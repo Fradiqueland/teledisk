@@ -1,13 +1,13 @@
-TeleDisk Web 1.0.0 beta 13 • Guia para o DirectAdmin
+TeleDisk Web 1.0.0 beta 14 • Guia para o DirectAdmin
 
 A beta 13 compara o conteúdo das pastas por SHA-256 em blocos de 1 MiB, sem enviar o ficheiro ao alojamento. A comparação volta a ler os ficheiros locais de tamanho igual. Durante a mesma sessão de sincronização, uma alteração divergente no Telegram interrompe a cópia automática. Compara as versões antes de reativar a sincronização. Os nomes que só diferem em maiúsculas e minúsculas podem corresponder ao mesmo destino.
 
 A percentagem representa o processamento do lote. A indicação de bytes confirmados exclui ficheiros ignorados. A gravação do catálogo tem uma indicação própria. Depois de o pedido de publicação seguir para o Telegram, cancelar já não o pode retirar.
-12 de dezembro de 2026
+15 de dezembro de 2026
 
-Atualizar a beta 12 para a beta 13
+Atualizar da beta 13 para a beta 14
 
-Termina as transferências e guarda uma cópia da versão anterior. Extrai o ZIP Atualizacao na pasta que contém public_html. Não há migração da base de dados nem alteração da configuração privada. Fecha os separadores antigos e volta a abrir o site. O ZIP DirectAdmin destina-se a uma instalação completa. Os endereços de descarga configurados no menu mantêm-se.
+Termina as transferências e guarda uma cópia da versão anterior. Copia public_html e private para a pasta que contém public_html, mantendo o ficheiro private/config.php existente. A beta 14 permite selecionar itens ou todos os itens da reciclagem e eliminá-los do catálogo após confirmação. Não há migração da base de dados nem alteração da configuração privada. Fecha os separadores antigos e volta a abrir o site. O ZIP DirectAdmin destina-se a uma instalação completa. Os endereços de descarga configurados no menu mantêm-se.
 
 1. Antes de começar
 

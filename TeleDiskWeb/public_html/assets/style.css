@@ -28,3 +28,5 @@ aside>*{flex-shrink:0}
 
 @media(max-width:760px){body:has(.shell.expanded){overflow:hidden}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation-duration:0.01ms!important;animation-iteration-count:1!important}}
+
+.member .trashPick{flex:0 0 20px;width:20px;height:20px;accent-color:#6248d9}

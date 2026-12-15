@@ -140,6 +140,44 @@ def tutorial(folder, docs):
     return target, '.'.join(map(str, version))
 
 
+def signed_feed(releases, selected, folder, base):
+    """Only serve a signed inventory matching one complete, published release."""
+    tags = {tag for tag, _ in selected.values()}
+    if len(tags) != 1:
+        return None
+    tag = tags.pop()
+    if tuple(map(int, tag[1:].split('.'))) < (1, 4, 4):
+        return None
+    source = next(r for r in releases if r['tag_name'] == tag)
+    item = next((a for a in source['assets'] if a['name'] == 'updates.json'), None)
+    if not item or item['state'] != 'uploaded' or not 1 <= item['size'] <= 256 * 1024:
+        raise ValueError(f'Missing signed updates.json for {tag}')
+    file = folder / 'updates.json'
+    gh('release', 'download', tag, '--pattern', file.name, '--dir', str(folder))
+    if digest(file) != item['digest']:
+        raise ValueError('Signed manifest digest mismatch')
+    rows = json.loads(file.read_text('utf-8'))
+    mapping = {'win32-x64': 'Setup.exe', 'win32-x64-portable': 'Setup.exe',
+               'darwin-x64': 'macOS-Intel.zip', 'darwin-arm64': 'macOS-Apple-Silicon.zip',
+               'linux-x64': 'Linux-x64.zip'}
+    if set(rows) != set(mapping):
+        raise ValueError('Missing signed platforms')
+    packages = {a['name']: a['digest'] for _, a in selected.values()}
+    for target, suffix in mapping.items():
+        name = f'TeleDisk-{tag[1:]}-{suffix}'
+        row = rows[target]
+        if (row['version'] != tag[1:] or row['target'] != target or not row.get('components')
+                or row['url'] != f'{base}/download/{tag}/{name}'
+                or packages[name] != 'sha256:' + row['sha256']):
+            raise ValueError(f'Mismatched update for {target}')
+    subprocess.run(['node', '-e', """
+        const {verify}=require('./TeleDisk/src/updates');
+        const key=require('./TeleDisk/updates.json').publicKey;
+        for(const row of Object.values(require(process.argv[1])))verify(row,key);
+    """, str(file.resolve())], check=True)
+    return file, item['digest']
+
+
 def run(folder):
     releases = [json.loads(row) for row in gh('api', '--paginate', 'repos/{owner}/{repo}/releases?per_page=100',
                                              '--jq', '.[] | @json').splitlines()]
@@ -158,6 +196,7 @@ def run(folder):
              '', '| Platform | Download | Release |', '| --- | --- | --- |']
     sums = []
     changes = []
+    feed = signed_feed(releases, selected, folder, base)
     for platform, (_, suffix, required) in PLATFORMS.items():
         tag, source = selected[platform]
         target = folder / f'TeleDisk-{suffix}.zip'
@@ -192,6 +231,9 @@ def run(folder):
     manifest = folder / 'SHA256SUMS.txt'
     manifest.write_text(''.join(sums))
     changes.append((manifest, digest(manifest)))
+    # Keep the existing feed available until the new archives are in place.
+    if feed:
+        changes.append(feed)
     for path, checksum in changes:
         publish(mirror['id'], path, checksum)
     notes += ['', f'[SHA-256 checksums]({link}/{manifest.name}) · [Installation guide]({repo}/blob/main/TeleDisk/README.md)',

@@ -49,6 +49,10 @@ The [Desktop packaging workflow](../.github/workflows/desktop.yml) documents the
 
 ## Publishing desktop updates
 
+For a dependency refresh, bump the patch version, update the reviewed package pins, run `npm update --omit=dev --omit=optional --ignore-scripts` for compatible indirect libraries and regenerate the runtime inventory with `node build/components.cjs`. Review the native runtime hashes and include the previous application inventories. Run the tests on each target before signing.
+
+On the maintainer's Windows machine, place the verified packages in `../Distribuicao` and run `node build/sign-release.cjs sign`. Keep the DPAPI key in the private signing directory. Attach the generated manifest as **updates.json** to the draft alongside the packages and checksums. The ZIP workflow verifies both signatures, the five targets, versioned URLs and file hashes before updating the permanent GitHub feed.
+
 Publish a GitHub release tagged `vX.Y.Z` with the usual five files. The [ZIP workflow](../.github/workflows/desktop-latest.yml) wraps `TeleDisk-X.Y.Z-Setup.exe` and copies the original `TeleDisk-X.Y.Z-{Windows-x64,Linux-x64,macOS-Apple-Silicon,macOS-Intel}.zip` archives. It verifies each package against the GitHub SHA-256 digest and updates the permanent downloads and checksums under `desktop-latest`.
 
 Each link follows the highest published version available for that platform. Drafts and pre-releases are excluded. For late uploads or releases created with `GITHUB_TOKEN`, run **Update desktop ZIP downloads** from GitHub Actions or wait for the daily check.

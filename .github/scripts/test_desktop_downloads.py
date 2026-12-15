@@ -72,3 +72,17 @@ class Downloads(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     downloads.publish(12, path, new['digest'])
                 change.assert_called_with(old, 'PATCH', '-f', 'name=stable.zip')
+
+class FeedChecks(unittest.TestCase):
+    def test_require_complete_signed_release(self):
+        old = release('1.4.3')
+        current = release('1.4.4')
+        with tempfile.TemporaryDirectory() as temp:
+            def check():
+                return downloads.signed_feed([old, current], downloads.select([old, current]), Path(temp), 'https://example.org')
+            with self.assertRaisesRegex(ValueError, 'Missing signed'):
+                check()
+            current['assets'].pop()
+            self.assertIsNone(check())
+            current['assets'].clear()
+            self.assertIsNone(check())

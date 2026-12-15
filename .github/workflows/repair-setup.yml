@@ -1,0 +1,59 @@
+name: Verify Windows setup upgrade
+on:
+  push:
+    branches: [publish/windows-143-upgrade]
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check installer and 1.4.2 handover
+        run: |
+          python -B TeleDisk/tests/test_installer.py -v
+          if ($LASTEXITCODE) {exit 1}
+          python -B TeleDisk/tests/test_handover.py -v
+          if ($LASTEXITCODE) {exit 1}
+      - name: Build from the original verified 1.4.3 Windows payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.4.3 -p TeleDisk-1.4.3-Windows-x64.zip
+          $f='TeleDisk-1.4.3-Windows-x64.zip'
+          if ((Get-FileHash $f).Hash -ne 'bbfc9f191698093e424f624944d363f91128197d9ed47330a272bfdca7cdd26b') { throw 'Unexpected payload' }
+          python -B -c "from TeleDisk.build.installer import make_installer; make_installer('TeleDisk-1.4.3-Windows-x64.zip','TeleDisk-1.4.3-Setup.exe')"
+          if ($LASTEXITCODE) {exit 1}
+          $check=Start-Process .\TeleDisk-1.4.3-Setup.exe -ArgumentList '--verify-extract' -PassThru -Wait
+          if ($check.ExitCode) {throw 'Failed extraction check'}
+          Get-FileHash TeleDisk-1.4.3-Setup.exe | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-installer
+          path: TeleDisk-1.4.3-Setup.exe
+  stage:
+    needs: setup
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-installer
+      - name: Stage the installer and matching checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          gh release download v1.4.3 -p SHA256SUMS.txt
+          grep -q '^5e1d6a411b8cc61e6f3ffba78d36e60202d0a2b3787f45fd983e21ae0442a4d6  TeleDisk-1.4.3-Setup.exe' SHA256SUMS.txt
+          digest=$(sha256sum TeleDisk-1.4.3-Setup.exe | cut -d' ' -f1)
+          sed "s/^5e1d6a411b8cc61e6f3ffba78d36e60202d0a2b3787f45fd983e21ae0442a4d6/$digest/" SHA256SUMS.txt > SHA256SUMS.txt.pending
+          mv TeleDisk-1.4.3-Setup.exe TeleDisk-1.4.3-Setup.exe.pending
+          gh release upload v1.4.3 TeleDisk-1.4.3-Setup.exe.pending SHA256SUMS.txt.pending

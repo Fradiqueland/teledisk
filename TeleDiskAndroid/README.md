@@ -1,6 +1,6 @@
 # TeleDisk for Android
 
-**0.5.1** · Android 10 or later · 10 languages
+**0.6.0** · Android 10 or later · 10 languages
 
 Browse the same private Telegram channel as TeleDisk Desktop and Web. The app bundles its interface, Telegram client and catalog code inside the APK. It uses Android System WebView to run them and connects directly to Telegram over secure WebSockets. No TeleDisk Web account or PHP server is required.
 
@@ -18,7 +18,7 @@ Open the download link on your phone or scan this QR code from another screen.
 
 <img src="../.github/assets/android.png" width="196" alt="QR code for the Android APK on GitHub">
 
-Install this APK over an official 0.1.x, 0.2.0, 0.3.0, 0.4.0 or 0.5.0 build to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
+Install this APK over an official 0.1.x, 0.2.0, 0.3.0, 0.4.0 or 0.5.x build to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
 
 ## Check for updates
 
@@ -43,6 +43,16 @@ The author panel also includes the [website](https://antoniofradique.net/), nine
 **My files** opens the root. Tap a folder to enter it, or tap a file to download it. Use **⋯** beside an item to rename, copy, move or send it to **Trash**. Choose a destination and edit the name when copying within a folder. A name collision stops the operation instead of overwriting an existing item. **Recent** lists files by modification time.
 
 **Trash** keeps deleted items and **Versions** keeps earlier copies of replaced files. Tap a record to restore it. If the original path is occupied, TeleDisk chooses a separate name. These operations change the shared Telegram catalog. Do not remove internal channel messages manually.
+
+In **Trash**, check entries or tap **Select all** to select all matches across pages. Tap **Delete selected** and confirm the count. Deleting a folder entry includes the entire archived subtree. This removes the selected records permanently from the current catalog. It preserves original Telegram messages, older backups, live copies and **Versions**.
+
+### Copy or move multiple files and folders
+
+1. Open the source or destination folder in TeleDisk. Tap **Android ⇄ TeleDisk** and choose a direction.
+2. In the system picker, choose an Android folder and grant access. For uploads, select the folder containing your items. For downloads, choose the destination. If Android blocks a storage root, choose a subfolder.
+3. Check items or select all. Folder transfers include nested files and empty folders. Matching names stop the transfer. Choose an empty destination or rename the conflicting item. Use a single password per encrypted batch.
+4. Leave **Move** unchecked for a copy. For a move, TeleDisk reads the destination back and checks the contents before offering to remove the originals. Cancel the last prompt to keep both copies. Removing phone originals is permanent. TeleDisk originals go to **Trash**.
+5. Keep the connection available until completion. Verification can use additional data. Do not edit the selected folders during the operation. A failed transfer can leave partial copies. If Android interrupts cleanup, check both locations before retrying.
 
 ### Preview and verify
 
@@ -101,6 +111,8 @@ To change modes for an active encrypted folder, open **Settings → Sync keys �
 5. **Edit** — open a file from a compatible editor, make changes, save and close it. A changed file creates a version. If another device has changed the catalog, refresh and check the destination before trying again. File contents written through Android Files are **not encrypted by TeleDisk**. Use **Upload files** inside the app for file encryption. Encrypted files remain hidden in Android Files.
 6. **Hide from Android Files** or disconnect to end the session. To change the access mode, hide the location and enable it again. Other apps can keep copies they have already made.
 
+With writing enabled, compatible pickers can rename, copy, move and send items to **Trash** within TeleDisk. Folders containing hidden encrypted files are protected. Files by Google and manufacturer file managers decide which providers and actions to show. For transfers across providers, the external app controls when it deletes the source. Use **Android ⇄ TeleDisk** for verified moves, or **Copy** in the external app.
+
 #### What takes up space on the phone?
 
 Browsing lists names and sizes. It does not mirror file contents. The picker reads requested ranges on demand with a small memory buffer. The app, catalog metadata and Android itself still need some space.
@@ -117,7 +129,7 @@ In **Settings**, choose **Encrypt catalogue and names** and keep the passphrase 
 
 ## Feature comparison
 
-| Task | Android 0.5.1 | Desktop 1.4.2 | Web 1.0.0 beta 13 |
+| Task | Android 0.6.0 | Desktop 1.4.3 | Web 1.0.0 beta 14 |
 | --- | --- | --- | --- |
 | Ten languages, author links and connection help | Yes | Yes | Yes |
 | Telegram phone or QR sign-in and two-step verification | Yes | Yes | Yes, after Web sign-in |
@@ -145,7 +157,7 @@ Use Linux with Node.js 24, JDK 21, Python 3, curl, zip, unzip and the Android SD
 npm ci --prefix TeleDiskWeb --ignore-scripts
 cd TeleDiskAndroid
 ./build.sh
-adb install -r out/TeleDisk-0.5.1.apk
+adb install -r out/TeleDisk-0.6.0.apk
 ```
 
 The build generates a local development signing key in `out/`. Keep it private for updates to your test installation. Builds signed with another key cannot update it. For release signing, set `TD_ANDROID_KEYSTORE` and `TD_ANDROID_PASSWORD_FILE` to paths outside the repository.

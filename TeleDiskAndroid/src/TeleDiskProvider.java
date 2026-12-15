@@ -46,11 +46,11 @@ public final class TeleDiskProvider extends DocumentsProvider {
     }
     private static final class Entry {
         final String id,parent,name,mime,revision;
-        final boolean directory;
+        final boolean directory,protectedChildren;
         final long size,time;
         Entry(JSONObject obj) throws JSONException {
             revision=obj.optString("revision");id=obj.getString("id");parent=obj.getString("parent");name=obj.getString("name");
-            directory=obj.getBoolean("dir");size=obj.optLong("size");time=obj.optLong("mtime");
+            protectedChildren=obj.optBoolean("protectedChildren");directory=obj.getBoolean("dir");size=obj.optLong("size");time=obj.optLong("mtime");
             String ext=name.substring(name.lastIndexOf('.')+1).toLowerCase(Locale.ROOT);
             String type=MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
             mime=directory?Document.MIME_TYPE_DIR:type==null?"application/octet-stream":type;
@@ -105,7 +105,7 @@ public final class TeleDiskProvider extends DocumentsProvider {
         MatrixCursor c=new MatrixCursor(projection==null?ROOT:projection);
         Mount m=current;
         if(m!=null)c.newRow().add(Root.COLUMN_ROOT_ID,m.root).add(Root.COLUMN_DOCUMENT_ID,m.root)
-            .add(Root.COLUMN_TITLE,"TeleDisk").add(Root.COLUMN_FLAGS,m.session.writer==null?0:Root.FLAG_SUPPORTS_CREATE|Root.FLAG_SUPPORTS_IS_CHILD)
+            .add(Root.COLUMN_TITLE,"TeleDisk").add(Root.COLUMN_FLAGS,Root.FLAG_SUPPORTS_IS_CHILD|(m.session.writer==null?0:Root.FLAG_SUPPORTS_CREATE))
             .add(Root.COLUMN_ICON,getContext().getApplicationInfo().icon);
         c.setNotificationUri(getContext().getContentResolver(),DocumentsContract.buildRootsUri(AUTHORITY));
         return c;
@@ -118,6 +118,10 @@ public final class TeleDiskProvider extends DocumentsProvider {
     }
     private static void add(MatrixCursor c,Mount m,Entry e){
         int flags=m.session.writer==null?0:e.directory?Document.FLAG_DIR_SUPPORTS_CREATE:Document.FLAG_SUPPORTS_WRITE;
+        if(m.session.writer!=null&&!e.parent.isEmpty()&&!e.protectedChildren&&m.entries.containsKey(e.id)){
+            flags|=Document.FLAG_SUPPORTS_COPY|Document.FLAG_SUPPORTS_MOVE|
+                Document.FLAG_SUPPORTS_RENAME|Document.FLAG_SUPPORTS_DELETE;
+        }
         c.newRow().add(Document.COLUMN_DOCUMENT_ID,e.id).add(Document.COLUMN_DISPLAY_NAME,e.name)
             .add(Document.COLUMN_MIME_TYPE,e.mime).add(Document.COLUMN_SIZE,e.directory?null:e.size)
             .add(Document.COLUMN_FLAGS,flags).add(Document.COLUMN_LAST_MODIFIED,e.time);
@@ -163,11 +167,71 @@ public final class TeleDiskProvider extends DocumentsProvider {
             candidate=name.substring(0,dot)+" ("+i+")"+name.substring(dot);
         return candidate;
     }
+    private static void validateName(String name)throws FileNotFoundException{
+        if(name==null||name.trim().isEmpty()||name.length()>255||name.endsWith(".")||name.endsWith(" "))
+            throw new FileNotFoundException();
+        for(char ch:name.toCharArray())if(ch<32||"/\\:\"<>|?*".indexOf(ch)>=0)throw new FileNotFoundException();
+    }
+    private static boolean contains(Mount m,String parent,String id)throws FileNotFoundException{
+        while(!id.isEmpty()){
+            if(id.equals(parent))return true;
+            id=find(m,id).parent;
+        }
+        return false;
+    }
+    private String mutate(String action,String id,String source,String destination,String name)throws FileNotFoundException{
+        Mount before=current;
+        Entry original=find(before,id);
+        Session s=before.session;
+        if(s.writer==null||original.parent.isEmpty()||original.protectedChildren||!before.entries.containsKey(id))
+            throw new FileNotFoundException();
+        synchronized(s){
+            try{
+                Mount m=current;
+                if(m==null||m.session!=s||!find(m,id).revision.equals(original.revision))throw new IOException();
+                if(source!=null&&!original.parent.equals(source))throw new IOException();
+                String parent=destination==null?original.parent:destination;
+                if(!find(m,parent).directory||contains(m,id,parent))throw new IOException();
+                for(String busy:s.open)if(contains(m,id,busy))throw new IOException();
+                for(String pending:s.pending.keySet())if(contains(m,id,pending))throw new IOException();
+                if(name==null)name=original.name;
+                if(action.equals("copy"))name=uniqueName(m,parent,name);
+                validateName(name);
+                JSONObject req=new JSONObject().put("action",action).put("id",id).put("revision",original.revision)
+                    .put("parent",parent).put("source",original.parent).put("name",name);
+                String receipt=s.writer.send(req);
+                if(!live(s)||receipt==null||receipt.isEmpty())throw new IOException();
+                if(action.equals("trash")){
+                    if(!receipt.equals(id)||current.entries.containsKey(id))throw new IOException();
+                }else{
+                    Entry result=find(current,receipt);
+                    if(!result.parent.equals(parent)||!result.name.equals(name)||result.directory!=original.directory)
+                        throw new IOException();
+                }
+                notifyPath(getContext(),original.parent);
+                if(!parent.equals(original.parent))notifyPath(getContext(),parent);
+                getContext().getContentResolver().notifyChange(DocumentsContract.buildDocumentUri(AUTHORITY,id),null);
+                return receipt;
+            }catch(Exception failure){throw new FileNotFoundException();}
+        }
+    }
+    @Override public String renameDocument(String id,String name)throws FileNotFoundException{
+        validateName(name);
+        return mutate("rename",id,null,null,name);
+    }
+    @Override public String copyDocument(String id,String parent)throws FileNotFoundException{
+        return mutate("copy",id,null,Objects.requireNonNull(parent),null);
+    }
+    @Override public String moveDocument(String id,String from,String to)throws FileNotFoundException{
+        return mutate("move",id,Objects.requireNonNull(from),Objects.requireNonNull(to),null);
+    }
+    @Override public void deleteDocument(String id)throws FileNotFoundException{
+        mutate("trash",id,null,null,null);
+    }
     @Override public String createDocument(String parent,String mime,String name) throws FileNotFoundException {
         Mount m=current;
-        if(!find(m,parent).directory||m.session.writer==null||name==null||name.trim().isEmpty()
-            ||name.length()>255||name.endsWith(".")||name.endsWith(" "))throw new FileNotFoundException();
-        for(char ch:name.toCharArray())if(ch<32||"/\\:*?\"<>|".indexOf(ch)>=0)throw new FileNotFoundException();
+        if(!find(m,parent).directory||m.session.writer==null)throw new FileNotFoundException();
+        validateName(name);
         Session s=m.session;
         try{
             synchronized(s){
@@ -192,8 +256,11 @@ public final class TeleDiskProvider extends DocumentsProvider {
     private ParcelFileDescriptor openWrite(Mount m,Entry e,String mode,CancellationSignal signal) throws FileNotFoundException {
         Session s=m.session;
         boolean fresh=!m.entries.containsKey(e.id);
-        if(s.writer==null||!Arrays.asList("w","wt","rw","rwt","wa").contains(mode)||!s.open.add(e.id))
-            throw new FileNotFoundException();
+        synchronized(s){
+            if(!live(s)||!find(current,e.id).revision.equals(e.revision)||s.writer==null||
+                !Arrays.asList("w","wt","rw","rwt","wa").contains(mode)||!s.open.add(e.id))
+                throw new FileNotFoundException();
+        }
         WriteDraft draft=null;
         try{
             draft=WriteDraft.begin(getContext(),s.owner,e.name);

@@ -1,6 +1,7 @@
 import {defaults,prefs,setup,progress as report,transfer,transferRemote,networkError,finishing,gate} from './transfer.js'
 import {destinations,edit,exportIndex,importIndex,media} from './tools.js'
 import {mount,mounted,publish,unmount,writable,providerChange} from './mount.js'
+import {batch} from './batch.js'
 import {syncFolder} from './folder.js'
 import {countdown,waitForRead} from './countdown.js'
 import {floodSeconds} from '../../TeleDiskWeb/src/flood.js'
@@ -52,6 +53,7 @@ async function run(label,fn){
      const msg=['planLoad','planEnroll','planSave','planForget','forget'].includes(e.message)?mobile('keyFailure'):
        ['wifi','charging','offline','restricted'].includes(e.message)?mobile(e.message):
        ['tree','treeRead','treeScan'].includes(e.message)?mobile('treeError'):
+       e.message?.startsWith('batch')?mobile('batchError'):['empty','nameCollision'].includes(e.message)?T(e.message):
        e.code==='EEXIST'?T('nameCollision'):e.code==='EINVAL'?T('invalid'):({remember:mobile('sessionError'),save:mobile('saveError'),resume:T('restoreError'),disconnect:mobile('sessions')})[e.message]
      if(/^(SESSION_REVOKED|SESSION_EXPIRED|AUTH_KEY_UNREGISTERED|AUTH_KEY_DUPLICATED|USER_DEACTIVATED)$/.test(e.text)){
        notice(T('tgLost')+(stored?' · '+mobile('forget'):''))
@@ -293,32 +295,40 @@ async function connect(data,signal,resume){
 }
 
 let view='files',watch
+const selectedTrash=new Set()
 const historyView=()=>view==='trash'||view==='version'
-const title=k=>['mount','unmount','verifyFile','discardDraft','transfers','keysTitle','keyMode','eraseKeys'].includes(k)?mobile(k):T(k)
+const title=k=>['toDisk','toDevice','mount','unmount','verifyFile','discardDraft','transfers','keysTitle','keyMode','eraseKeys'].includes(k)?mobile(k):T(k)
 function choices(heading,actions,details=''){
  const result=ask(heading,(details?'<p>'+esc(details)+'</p>':'')+'<div class="choices">'+actions.map(([key,icon])=>`<button type="submit" class="${['remove','eraseKeys'].includes(key)?'danger':'soft'}" data-action="${key}">${ic(icon||key)}${esc(title(key))}</button>`).join('')+'</div><input type="hidden" name="choice">',null)
  dlg.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>dlg.querySelector('[name=choice]').value=b.dataset.action)
  return result.then(v=>{if(!v.choice)throw Error('cancelled');return v.choice})
 }
 function files(){
+ selectedTrash.clear()
  const stats=active.index.stats()
  const here=view==='files',history=Object.values(active.index.meta.history||{}).filter(h=>!h.restored)
  const tabs=['files','recent','trash','version']
  main.innerHTML=`<section class="hero"><small>TELEGRAM · ${esc(active.remote.label)}</small><h1>${bytes(stats.bytes)}</h1><p>${stats.files} · ${T('files')}</p></section>
  <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${k===view}">${ic(k)}<span>${T(k)}${history.some(h=>h.kind===k)?' · '+history.filter(h=>h.kind===k).length:''}</span></button>`).join('')}</div>
  ${here?`<div class="actions">${button('add',T('upload'),'upload','primary')}${button('mkdir',T('folder'),'folder')}</div>`:''}
+ ${here?button('batch','Android ⇄ TeleDisk','sync','status'):''}
  <div class="tools">${here||watch?button('sync',T(watch?'stopSync':'sync'),'sync',watch?'danger':'soft'):''}${button('tools',T('settings'),'settings')}</div>
  ${watch?`<p class="status">${T('syncActive')} · <bdi>${esc(watch.path)}</bdi></p>`:''}
  ${mounted()?`<button id="unmount" class="status">${ic('disk')}${writable()?mobile('writing')+' · ':''}${mobile('unmount')}</button>`:''}
  <div id="drafts"></div>
  <input id="query" type="search" placeholder="${T('search')}" aria-label="${T('search')}">
  <div class="bar">${!here||folder!=='/'?button('up','','back',''):''}<h2>${here&&folder!=='/'?esc(folder):T(view)}</h2>${button('refresh','','refresh','')}</div>
+ <div id="trashTools"></div>
  <div id="list" class="card"></div><div class="actions" id="pages"></div>
  <div class="center">${button('logout',T('disconnect'),'disconnect','')}</div>`
  for(const b of main.querySelectorAll('[data-tab]'))b.onclick=()=>go(b.dataset.tab==='files'?'/':folder,b.dataset.tab)
  if($('#up')){$('#up').ariaLabel=T('back');$('#up').onclick=()=>go(here?parentOf(folder):folder)}
- $('#query').oninput=()=>{page=0;list()}
+ $('#query').oninput=()=>{selectedTrash.clear();page=0;list()}
  if(here){
+   $('#batch').onclick=()=>run('Android ⇄ TeleDisk',async()=>{
+     try{await batch(active,folder,controller,{ask,choices,phrase,update});notice(T('done'))}
+     finally{render()}
+   })
    $('#add').onclick=()=>$('#upload').click()
    $('#mkdir').onclick=()=>run(T('folder'),async signal=>{
      const {name}=await ask(T('folder'),field('name','name','text','','required maxlength="255"'))
@@ -356,12 +366,34 @@ function list(){
  }
  if(q)rows=rows.filter(n=>baseOf(n.path).toLowerCase().includes(q))
  page=Math.max(0,Math.min(page,Math.ceil(rows.length/50)-1))
+ const trash=view==='trash',tools=$('#trashTools')
+ function selection(){
+   tools.innerHTML=trash&&rows.length?'<div class="actions">'+button('pickAll',T(selectedTrash.size===rows.length?'pickNone':'pickAll'))+
+     (selectedTrash.size?button('purgeTrash',T('purgeTrash')+' ('+selectedTrash.size+')','trash','danger'):'')+'</div>':''
+   if($('#pickAll'))$('#pickAll').onclick=()=>{
+     const all=selectedTrash.size===rows.length
+     selectedTrash.clear();if(!all)for(const h of rows)selectedTrash.add(h.id)
+     list()
+   }
+   if($('#purgeTrash'))$('#purgeTrash').onclick=()=>run(T('purgeTrash'),async signal=>{
+     const ids=[...selectedTrash]
+     await ask(T('purgeTrash')+' · '+ids.length,'<p>'+esc(T('purgeWarn'))+'</p>',T('purgeTrash'))
+     await active.change(index=>index.purgeTrash(ids),signal);render();notice(T('done'))
+   })
+ }
+ selection()
+ $('#list').onchange=e=>{
+   const box=e.target
+   if(!trash||!box.matches('input[data-trash]'))return
+   if(box.checked)selectedTrash.add(box.dataset.trash);else selectedTrash.delete(box.dataset.trash)
+   selection()
+ }
  const slice=rows.slice(page*50,page*50+50)
  $('#list').innerHTML=slice.map((item,i)=>{
    const n=history?item.nodes[0]:item,dir=n.type==='dir'
    const detail=history?new Date(item.time).toLocaleString(lang):dir?idx.list(n.path).length:bytes(n.size)
    const name=esc(baseOf(n.path))
-   return `<div class="entry"><button class="row" data-id="${i}">${ic(dir?'dir':media(n.path)||'file')}<span><bdi>${name}</bdi><small>${q||recent||history?esc(parentOf(n.path))+' · ':''}${detail}</small></span>${n.parts?.[0]?.seal?ic('password'):''}${ic(history?'restore':dir?'chev':'download')}</button>${history?'':`<button class="more" data-id="${i}" aria-label="${T('menu')} · ${name}">${ic('more')}</button>`}</div>`
+   return `<div class="entry">${trash?`<label class="trashMark"><input type="checkbox" data-trash="${esc(item.id)}" aria-label="${esc(item.path)}" ${selectedTrash.has(item.id)?'checked':''}></label>`:''}<button class="row" data-id="${i}">${ic(dir?'dir':media(n.path)||'file')}<span><bdi>${name}</bdi><small>${q||recent||history?esc(parentOf(n.path))+' · ':''}${detail}</small></span>${n.parts?.[0]?.seal?ic('password'):''}${ic(history?'restore':dir?'chev':'download')}</button>${history?'':`<button class="more" data-id="${i}" aria-label="${T('menu')} · ${name}">${ic('more')}</button>`}</div>`
  }).join('')||`<p class="empty">${T(q?'noMatches':'empty')}</p>`
  $('#list').onclick=e=>{
    const b=e.target.closest('button')
@@ -430,7 +462,7 @@ async function settings(signal){
  }
  if(action==='mount'){
    const opts=await ask(mobile('mount'),'<p>'+mobile('mountHelp')+'</p>'+
-     '<label class="check"><input type="checkbox" name="writable">'+mobile('write')+'</label><p>'+mobile('writeHelp')+'</p>')
+     '<label class="check"><input type="checkbox" name="writable">'+mobile('write')+'</label><p>'+mobile('writeHelp')+'</p><p>'+mobile('accessNote')+'</p>')
    await mount(active,Boolean(opts.writable));render();return
  }
  if(action==='unmount'){await unmount();render();return}
@@ -722,7 +754,7 @@ onProvider(async req=>{
  const drive=active
  if(!drive||!writable())return ''
  // Never deadlock a directory request behind TeleDisk's own file picker.
- if(req.action==='mkdir'&&controller&&!providerBusy)return ''
+ if(req.action!=='save'&&controller&&!providerBusy)return ''
  while(controller)await new Promise(resolve=>idleWaiters.push(resolve))
  if(drive!==active||!writable())return ''
  let receipt=''

@@ -3,7 +3,7 @@ import {child,syncStamp,sameContent} from '../../TeleDiskWeb/src/drive.js'
 import {keyOf} from '../../TeleDiskWeb/src/catalog.js'
 import {native} from './native.js'
 
-function localFile(item,signal){
+export function localFile(item,signal,operation='treeRead'){
  const {id,size,mtime}=item
  return {size,lastModified:mtime,slice:(start,limit)=>({async arrayBuffer(){
    const end=Math.min(limit,size),bytes=new Uint8Array(end-start)
@@ -11,7 +11,7 @@ function localFile(item,signal){
      signal.throwIfAborted()
      await gate()
      const count=Math.min(196608,end-offset)
-     const raw=atob(await native('treeRead',JSON.stringify({id,offset,count,end:offset+count===size})))
+     const raw=atob(await native(operation,JSON.stringify({id,offset,count,end:offset+count===size})))
      if(raw.length!==count)throw Error('corrupt')
      for(let i=0;i<count;i++)bytes[offset-start+i]=raw.charCodeAt(i)
      offset+=count

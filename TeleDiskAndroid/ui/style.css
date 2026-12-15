@@ -114,3 +114,8 @@ dialog form .field{min-width:0}
 #codeWait p{flex:1;color:#103f35}
 #codeSeconds{font-size:20px;font-variant-numeric:tabular-nums;color:#075e48;white-space:nowrap}
 #login button:disabled{background:#617770;cursor:default}
+.trashMark{padding:12px;display:flex;align-items:center;min-height:48px}
+.batchList{max-height:42vh;overflow:auto;overscroll-behavior:contain}
+.batchList label{min-height:46px;border-bottom:1px solid #e8efeb}
+.batchList svg,.batchList input{flex-shrink:0}
+.batchList bdi,dialog li{overflow-wrap:anywhere}

@@ -26,7 +26,8 @@ import org.json.JSONObject;
 final class TransferEngine extends MutableContextWrapper {
     private static final String ORIGIN = "https://appassets.androidplatform.net";
     private static final String PAGE = ORIGIN + "/index.html";
-    private static final int OPEN = 10, SAVE = 11, TREE = 12;
+    private static final int OPEN = 10, SAVE = 11, TREE = 12, BATCH = 13;
+    private BatchTree batch;
     private int selecting = -1;
     private FolderReader folders;
     private Preview preview;
@@ -99,6 +100,7 @@ final class TransferEngine extends MutableContextWrapper {
         web=new WebView(this);
         web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT,false);
         folders=new FolderReader(getContentResolver());
+        batch=new BatchTree(getContentResolver());
         temp = new File(getCacheDir(),"download.part");
         temp.delete();
         WebSettings settings = web.getSettings();
@@ -200,13 +202,14 @@ final class TransferEngine extends MutableContextWrapper {
                 });
                 return;
             }
-            if(op.equals("tree")){
+            if(op.equals("tree")||op.equals("batchPick")){
                 if(selecting!=-1){reply(id,false,"busy");return;}
                 selecting=id;
                 try{
                     Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-                    startActivityForResult(picker,TREE);
+                    boolean single=op.equals("batchPick");
+                    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|(single?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION));
+                    startActivityForResult(picker,single?BATCH:TREE);
                 }catch(Exception e){selecting=-1;reply(id,false,"tree");}
                 return;
             }
@@ -254,6 +257,12 @@ final class TransferEngine extends MutableContextWrapper {
                                 mount.getBoolean("write")?writer:null,mount.getString("owner"));
                             if(destroyed)unmount();
                             break;
+                        case "batchScan":result=batch.scan(arg);break;
+                        case "batchRead":result=batch.read(arg);break;
+                        case "batchWrite":batch.write(arg,temp);break;
+                        case "batchVerify":batch.verifyTargets();break;
+                        case "batchRemove":batch.remove(arg);break;
+                        case "batchClose":batch.clear();break;
                         case "treeScan":result=folders.scan();break;
                         case "treeRead":result=folders.read(arg);break;
                         case "treeClose":folders.clear();SyncPlan.clear(this);break;
@@ -315,12 +324,12 @@ final class TransferEngine extends MutableContextWrapper {
     }
 
     void result(int request,int result,Intent data){
-        if(request==TREE && selecting!=-1){
+        if((request==TREE||request==BATCH) && selecting!=-1){
             int id=selecting;selecting=-1;
             Uri uri=data==null?null:data.getData();
             if(result!=RESULT_OK || uri==null){reply(id,false,"cancelled");return;}
             worker.execute(()->{
-                try{reply(id,true,folders.choose(uri));}
+                try{reply(id,true,request==BATCH?batch.choose(uri):folders.choose(uri));}
                 catch(Exception e){reply(id,false,"tree");}
             });
         }else if(request==OPEN && chooser!=null){
@@ -464,7 +473,7 @@ final class TransferEngine extends MutableContextWrapper {
         if(current==this)current=null;
         unmount();
         if(port!=null){port.close();port=null;}
-        worker.execute(folders::clear);
+        worker.execute(folders::clear);worker.execute(batch::clear);
         worker.execute(this::clearTemp);worker.shutdown();
         updates.shutdownNow();
         web.destroy();

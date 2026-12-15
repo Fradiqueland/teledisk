@@ -75,6 +75,7 @@ final class FolderReader {
         }
     }
 
+    int addFile(Uri uri){files.add(uri);return files.size()-1;}
     String read(String args) throws Exception {
         JSONObject req=new JSONObject(args);
         int id=req.getInt("id"), count=req.getInt("count");

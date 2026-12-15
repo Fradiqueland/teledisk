@@ -172,7 +172,26 @@ public final class DeviceChecks extends Instrumentation {
         Semaphore done=new Semaphore(0);
         TeleDiskProvider.Writer writer=new TeleDiskProvider.Writer(){
             public String send(JSONObject req) throws Exception {
-                boolean dir=req.getString("action").equals("mkdir");
+                String action=req.getString("action");
+                if(Arrays.asList("copy","move","rename","trash").contains(action)){
+                    String id=req.getString("id");
+                    for(int i=1;i<docs.length();i++){
+                        JSONObject source=docs.getJSONObject(i);
+                        if(!id.equals(source.getString("id")))continue;
+                        if(action.equals("trash")){docs.remove(i);content.remove(id);}
+                        else{
+                            JSONObject entry=new JSONObject(source.toString());
+                            entry.put("parent",req.getString("parent")).put("name",req.getString("name"));
+                            if(action.equals("copy")){
+                                content.put("copy",content.get(id));id="copy";docs.put(entry.put("id",id));
+                            }else docs.put(i,entry);
+                        }
+                        TeleDiskProvider.publish(context,docs.toString(),reader,this,owner);
+                        return id;
+                    }
+                    throw new IOException();
+                }
+                boolean dir=action.equals("mkdir");
                 String id=dir?"sub":req.getString("id");
                 if(!dir){
                     if(req.getString("name").equals("offline"))throw new IOException();
@@ -205,6 +224,15 @@ public final class DeviceChecks extends Instrumentation {
             try(InputStream in=r.openInputStream(item)){check(in.read()==9&&in.read()==-1);}
             check(WriteDraft.handle(context,"draftList",args,null).equals("[]"));
             check(new File(context.getNoBackupFilesDir(),"writes-"+owner).list().length==0);
+            Uri copy=DocumentsContract.copyDocument(r,item,root);
+            check(copy!=null&&!item.equals(copy));
+            copy=DocumentsContract.renameDocument(r,copy,"renamed.txt");
+            check(copy!=null);
+            copy=DocumentsContract.moveDocument(r,copy,root,sub);
+            check(copy!=null&&DocumentsContract.isChildDocument(r,sub,copy));
+            try(InputStream in=r.openInputStream(copy)){check(in.read()==9&&in.read()==-1);}
+            check(DocumentsContract.deleteDocument(r,copy));
+            check(content.size()==1);
             Uri other=DocumentsContract.createDocument(r,sub,"text/plain","file.txt");
             check(other!=null&&!other.equals(item));
             ParcelFileDescriptor broken=r.openFileDescriptor(other,"w");
@@ -347,7 +375,16 @@ public final class DeviceChecks extends Instrumentation {
                 SyncPlan.clear(context);
                 return;
             }
-            check(folder.choose(DocumentsContract.buildTreeDocumentUri("test.folder","root")).equals("Sample"));
+            Uri tree=DocumentsContract.buildTreeDocumentUri("test.folder","root");
+            BatchTree batch=new BatchTree(ContentResolver.wrap(mock));
+            check(new JSONObject(batch.choose(tree)).getJSONArray("items").length()==2);
+            JSONArray selection=new JSONArray(batch.scan(new JSONArray().put("1").toString()));
+            check(selection.length()==1&&selection.getJSONObject(0).getString("path").equals("test.bin"));
+            check(batch.read(new JSONObject().put("id",0).put("offset",0).put("count",4).put("end",true).toString()).equals("AQIDBA=="));
+            try{batch.remove(new JSONArray().put("wrong hash").toString());throw new AssertionError();}
+            catch(IOException expected){check(local.length()==4);}
+            batch.clear();
+            check(folder.choose(tree).equals("Sample"));
             check(new JSONArray(folder.scan()).length()==1);
             String b=folder.read("{\"id\":0,\"count\":4,\"offset\":0,\"end\":true}");
             check(Arrays.equals(Base64.decode(b,Base64.DEFAULT),new byte[]{1,2,3,4}));

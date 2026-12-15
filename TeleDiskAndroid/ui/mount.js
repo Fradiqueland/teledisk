@@ -1,5 +1,5 @@
 import {openSource,syncStamp,child,sameContent} from '../../TeleDiskWeb/src/drive.js'
-import {baseOf,parentOf} from '../../TeleDiskWeb/src/catalog.js'
+import {baseOf,parentOf,keyOf} from '../../TeleDiskWeb/src/catalog.js'
 import {native,onRead} from './native.js'
 
 let state
@@ -20,16 +20,20 @@ export async function publish(savedPath,savedId){
  const s=state
  if(!s||s.nodes===s.d.index.nodes)return
  const index=s.d.index
- const byPath=new Map(),byId=new Map(),rows=[]
+ const byPath=new Map(),byId=new Map(),rows=[],hidden=new Set()
  for(const n of index.nodes.values()){
-   if(n.parts?.some(p=>p.seal))continue
+   if(n.parts?.some(p=>p.seal)){
+     // Do not let a picker move or trash files the user cannot see.
+     for(let p=parentOf(n.path);p!=='/'&&!hidden.has(p);p=parentOf(p))hidden.add(p)
+     continue
+   }
    const old=s.byPath.get(n.path),stamp=syncStamp(n)
    const id=savedPath===n.path?savedId:old&&old.stamp===stamp?old.id:crypto.randomUUID()
    const revision=old&&old.stamp===stamp?old.revision:crypto.randomUUID()
    byPath.set(n.path,{id,stamp,revision});byId.set(id,n)
  }
  for(const [id,n] of byId)rows.push({id,revision:byPath.get(n.path).revision,parent:n.path==='/'?'':byPath.get(parentOf(n.path)).id,
-   name:n.path==='/'?'TeleDisk':baseOf(n.path),size:n.size,mtime:n.mtime,dir:n.type==='dir'})
+   protectedChildren:hidden.has(n.path),name:n.path==='/'?'TeleDisk':baseOf(n.path),size:n.size,mtime:n.mtime,dir:n.type==='dir'})
  s.byId=byId;s.byPath=byPath;s.nodes=index.nodes
  if(savedId)s.cache.delete(savedId)
  for(const id of s.cache.keys())if(!byId.has(id))s.cache.delete(id)
@@ -64,6 +68,27 @@ onRead(async({id,offset,count,revision,release})=>{
 export async function providerChange(req,signal,progress){
  const s=state,parent=s?.byId.get(req.parent)
  if(!s?.write||parent?.type!=='dir')throw Error('closed')
+ if(['move','copy','rename','trash'].includes(req.action)){
+   const n=s.byId.get(req.id),from=s.byId.get(req.source)
+   if(!n||n.path==='/'||from?.path!==parentOf(n.path)||s.byPath.get(n.path)?.revision!==req.revision||
+      syncStamp(s.d.index.get(n.path))!==syncStamp(n))throw Error('conflict')
+   if(n.type==='dir'){
+     for(const file of s.d.index.nodes.values()){
+       if(keyOf(file.path).startsWith(keyOf(n.path)+'/')&&file.parts?.some(p=>p.seal))throw Error('key')
+     }
+   }
+   if(req.action==='trash'){
+     await s.d.change(index=>index.remove(n.path),signal)
+     await publish()
+     return req.id
+   }
+   const target=child(parent.path,req.name)
+   if(req.action==='rename'&&req.source!==req.parent)throw Error('invalid')
+   if(s.d.index.get(target)&&(req.action==='copy'||keyOf(target)!==keyOf(n.path)))throw Error('nameCollision')
+   await s.d.change(idx=>idx[req.action==='copy'?'copy':'move'](n.path,target,false),signal)
+   await publish()
+   return s.byPath.get(target).id
+ }
  const path=child(parent.path,req.name),old=s.d.index.get(path)
  if(req.action==='mkdir'){
    await s.d.change(index=>index.mkdir(path),signal)

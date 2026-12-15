@@ -56,7 +56,7 @@ test('autostart hidden, notification and window reveal share one review',async()
  const {log,review,check}=fixture({visible:()=>view,probe:async()=>({version:'1.4.3'})});
  await check();assert.equal(log.length,1);assert.equal(typeof log[0].click,'function');
  view=true;log[0].click();await review();
- assert.equal(log.length,3);assert.equal(log[1],'show');assert.equal(log[2].buttons[0],'Atualizar');
+ assert.equal(log.length,3);assert.equal(log[1],'show');assert.equal(log[2].buttons[0],'Atualizar tudo');
 });
 test('concurrent checks run once and opt-out does not disable manual checks',async()=>{
  let count=0;
@@ -71,7 +71,7 @@ test('unknown or unchanged components stay quiet unless asked',async()=>{
 });
 test('signed package is downloaded only on explicit choice',async()=>{
  for(const answer of [0,1]){
- const {check,log}=fixture({probe:async()=>({version:'1.4.2'}),ask:async opts=>{assert.equal(opts.buttons[0],'Atualizar');return answer}});
+ const {check,log}=fixture({probe:async()=>({version:'1.4.2'}),ask:async opts=>{assert.equal(opts.buttons[0],'Atualizar tudo');return answer}});
  await check();assert.deepEqual(log,answer?[]:['download']);
  }
 });
@@ -107,4 +107,17 @@ test('startup checks the same releases as Windows setup and reports every compon
    assert.ok(log[0].detail.includes('→ 99.0.0'));
    assert.deepEqual(log[0].buttons,['OK']);
  }
+});
+
+test('a dependency-only release offers the signed bundle even if npm is unavailable',async()=>{
+ const pkg={version:'1.4.5',components:{teleproto:'1.238.0',buffer:'7.0.0'}};
+ const {log,check}=fixture({scan:async()=>[],probe:async()=>pkg,ask:async opts=>{
+  assert.equal(opts.buttons[0],'Atualizar tudo');assert.match(opts.detail,/buffer +6.0.3 → 7.0.0/);return 0;
+ }});
+ await check(true);assert.deepEqual(log,['download']);
+});
+test('unreachable release feed cannot appear as current',async()=>{
+ const {log,check}=fixture({scan:async()=>[],probe:async()=>{throw Error('offline')}});
+ await check(true);assert.ok(log[0].detail.includes(native('pt','feedOffline')));
+ assert.notEqual(log[0].message,native('pt','currentDeps'));
 });

@@ -1,4 +1,4 @@
-name: TeleDisk Desktop 1.4.3
+name: TeleDisk Desktop 1.4.4
 on:
   workflow_dispatch:
   push:
@@ -25,6 +25,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Test Windows setup, rollback and portable handover
+        working-directory: TeleDisk
+        run: |
+          node build/components.cjs --check
+          if ($LASTEXITCODE) { exit 1 }
+          python -B -m unittest discover -s tests -p "test_*.py"
       - name: Prepare verified dependencies
         shell: pwsh
         run: |
@@ -81,5 +87,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          test "$(gh release view v1.4.3 --json isDraft --jq .isDraft)" = true
-          gh release upload v1.4.3 *.zip *.exe SHA256SUMS.txt
+          test "$(gh release view v1.4.4 --json isDraft --jq .isDraft)" = true
+          gh release upload v1.4.4 *.zip *.exe SHA256SUMS.txt

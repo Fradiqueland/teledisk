@@ -74,6 +74,7 @@ https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDi
 ## Moving and recovering files
 
 - **Android 0.6.0** · Open a folder, tap **Android ⇄ TeleDisk**, then choose the direction and the items. To move files, select **Move** and wait for verification. Cancel the last prompt to keep both copies. See the [transfer guide](TeleDiskAndroid/README.md#copy-or-move-multiple-files-and-folders).
+- **Desktop 1.4.4** · Update Teleproto to 1.237.0 and use **Update → Update all** to install signed desktop packages from GitHub. [How to upgrade from earlier releases](TeleDisk/README.md#update-teledisk-and-its-dependencies)
 - **Desktop 1.4.3, Android 0.6.0 and Web beta 14** · In **Trash**, check individual entries or use **Select all**. Review the count before confirming **Delete selected**. This removes those entries from the shared catalog. Original Telegram messages and previous versions are kept.
 
 ## Your first upload

@@ -29,7 +29,7 @@ async function run(){
      }catch(e){return {ok:false,error:e.message}}
    });
    await page.addInitScript(()=>{window.td={run:(k,x)=>window.runAction(k,x),listen:f=>window.renderState=f}});
-   await page.goto(pathToFileURL(path.resolve(__dirname,'../renderer/index.html')).href);
+   await page.goto(process.env.TD_TEST_PAGE||pathToFileURL(path.resolve(__dirname,'../renderer/index.html')).href);
    await click('nav-files');await ready();await page.waitForSelector('#fsItems .empty');
    await create('Reservado?');await page.waitForSelector('#fsError:visible');await click('fs-cancel');
    await create('Documentos');await wait('Documentos');await create('Fotografias');await wait('Fotografias');

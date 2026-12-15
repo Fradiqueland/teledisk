@@ -86,3 +86,10 @@ button{white-space:normal;max-width:100%}
 #upgrade progress{width:min(38%,230px);height:10px;accent-color:#b4ed96}
 
 #timeline input[data-trash]{width:20px;height:20px;accent-color:var(--purple)}
+
+#top .td-update{background:#e8e7ff;color:#4132b1;font-weight:650}
+#top .td-update:hover{background:#dcd9ff}
+#components{margin-top:16px}
+#components summary{cursor:pointer;font-weight:600}
+#components>div{max-height:300px;overflow:auto;margin-top:8px}
+#components>div>div{display:flex;justify-content:space-between;gap:12px;padding:8px 6px;border-bottom:1px solid #e6e9f2;font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

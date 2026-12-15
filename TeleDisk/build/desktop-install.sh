@@ -29,16 +29,41 @@ case "$HOME" in /*) ;; *) exit 1;; esac
 [ "$(uname -s)" = '@OS@' ] || die "$(trmsg 'Sistema incompatível.' 'Unsupported operating system.')"
 if [ '@OS@' = Darwin ]; then
   parent="$HOME/Applications"
+  hash=(/usr/bin/shasum -a 256)
   verify=(/usr/bin/shasum -a 256 -c)
 else
   parent="$HOME/.local/opt"
+  hash=(sha256sum)
   verify=(sha256sum -c)
 fi
 dest="$parent/$app"
 printf '\n  TeleDisk %s\n  %s\n\n' "$version" "$dest"
 [ ! -L "$app" ] && [ -d "$app" ] && [ -x "$app/$exe" ] || die "$(trmsg 'Extrai o ZIP completo e conserva as permissões.' 'Extract the whole ZIP and preserve file permissions.')"
+upgrade=0
+recognized() {
+  [ -d "$dest" ] && [ ! -L "$dest" ] && [ -f "$dest/$exe" ] && [ ! -L "$dest/$exe" ] || return 1
+  binhash=$("${hash[@]}" "$dest/$exe" | cut -d' ' -f1) || return 1
+  asarhash=-
+  if [ -f "$dest/@ASAR@" ] && [ ! -L "$dest/@ASAR@" ]; then
+    asarhash=$("${hash[@]}" "$dest/@ASAR@" | cut -d' ' -f1) || return 1
+  fi
+  files=$(find "$dest" ! -type d -print | wc -l | tr -d ' ') || return 1
+  case "$binhash:$asarhash:$files" in
+    @PRIOR@) return 0 ;;
+    *) return 1 ;;
+  esac
+}
 if [ -e "$dest" ] || [ -L "$dest" ]; then
-  die "$(trmsg 'A pasta de destino já existe. Foi mantida sem alterações.' 'The destination already exists. It was left unchanged.')"
+  recognized || die "$(trmsg 'Instalação não reconhecida ou com ficheiros adicionais. A pasta foi mantida.' 'Unrecognized installation or extra files. The folder was kept.')"
+  if [ '@OS@' = Linux ]; then
+    for proc in /proc/[0-9]*/exe; do
+      if [ "$proc" -ef "$dest/$exe" ]; then die "$(trmsg 'Fecha o TeleDisk.' 'Quit TeleDisk first.')"; fi
+    done
+  elif /usr/sbin/lsof -t "$dest/$exe" >/dev/null 2>&1; then
+    die "$(trmsg 'Fecha o TeleDisk.' 'Quit TeleDisk first.')"
+  fi
+  upgrade=1
+  trmsg 'Atualização com cópia de segurança. ' 'Upgrade with backup. '
 fi
 if [ "$mode" != --yes ]; then
   printf '%s ' "$(trmsg 'Instalar nesta pasta? [s/N]' 'Install in this folder? [y/N]')"
@@ -50,7 +75,12 @@ parent=$(cd -P "$parent" && pwd)
 case "$parent/" in "$sourceDir/$app/"*) die "Invalid destination";; esac
 stage=$(mktemp -d "$parent/.td-install.XXXXXXXX")
 pid=''
+backup=''
+committed=0
 cleanup() {
+  if [ "$committed" = 0 ] && [ -n "$backup" ] && [ -d "$backup/$app" ] && [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
+    mv -n "$backup/$app" "$parent/" || printf '\n%s\n' "$backup" >&2
+  fi
   if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
   case "$stage" in "$parent"/.td-install.????????) if [ ! -L "$stage" ]; then rm -rf -- "$stage"; fi;; esac
 }
@@ -95,9 +125,16 @@ TELEDISK_DIGESTS
  }
 ) || die "$(trmsg 'Falha na verificação. Extrai novamente o ZIP.' 'Verification failed. Extract the ZIP again.')"
 draw 99 "$(trmsg 'A concluir…' 'Finishing…')"
+if [ "$upgrade" = 1 ]; then
+  recognized || die "Installation changed"
+  backup=$(mktemp -d "$parent/TeleDisk-backup.XXXXXXXX")
+  printf '\n%s  %s\n' "$(trmsg 'Cópia anterior' 'Previous copy')" "$backup/$app"
+  mv -n "$dest" "$backup/"
+fi
 [ ! -e "$dest" ] && [ ! -L "$dest" ] || die "Destination already exists"
 mv -n "$stage/$app" "$parent/"
 [ ! -e "$stage/$app" ] && [ -x "$dest/$exe" ] || die "Installation failed"
+committed=1
 draw 100 "$(trmsg 'Instalação concluída' 'Installation complete')"
 if [ '@OS@' = Darwin ]; then printf '\n\n%s\n' "$dest"; else printf '\n\n%s\n' "$dest/$exe"; fi
 pause_exit "$mode"

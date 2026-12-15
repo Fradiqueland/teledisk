@@ -6,7 +6,8 @@ const { receive, availableUpdate, checkUpdate } = require('./updates');
 const native = require('./native-text');
 const github = 'https://api.github.com/repos/';
 const npm = 'https://registry.npmjs.org/';
-const bundledDriver = '2.2.26323';
+const inventory = require('./components.json');
+const bundledDriver = inventory.WinFsp;
 const valid = value => typeof value === 'string' && value.length < 41 &&
   /^(?:0|[1-9]\d{0,8})(?:\.(?:0|[1-9]\d{0,8})){2,3}$/.test(value) && !/\s/.test(value);
 function compare(a,b) {
@@ -48,7 +49,7 @@ async function inspect({platform=process.platform,electron=process.versions.elec
   const withDriver=platform==='win32';
   const items=[
     ['Electron',electron,npm+'electron/latest'],
-    ['rclone','1.76.1',github+'rclone/rclone/releases/latest'],
+    ['rclone',inventory.rclone,github+'rclone/rclone/releases/latest'],
     ...Object.entries(pkg.dependencies).map(([id,v])=>[id==='teleproto'?'Teleproto':id,v,npm+id+'/latest'])
   ];
   if(withDriver) items.push(['WinFsp',hasDriver?Promise.resolve().then(readDriver).catch(()=>null):null,github+'winfsp/winfsp/releases/latest']);
@@ -73,23 +74,37 @@ function monitor({context,enabled,visible,show,notify,ask,driver,scan=inspect,pr
       const win=old.find(r=>r.name==='WinFsp');
       const list=(manual?rows:old).map(r=>r.name+'   '+(r.absent?t('optionalDriver'):(r.current||'?'))+
         (r.absent?'':r.outdated?' → '+r.next:r.unknown?'  ?':'  ✓'));
-      if(signed)list.unshift('TeleDisk   '+ctx.version+' → '+signed.version);
+      if(signed) {
+        const changes=Object.entries(signed.components||{}).filter(([id,v])=>inventory[id]!==v);
+        const packaged=Object.entries(signed.components||{}).length;
+        if(packaged){
+          // Do not present upstream versions as the contents of the approved package.
+          list.length=0;
+          list.push(t('included')+' ('+packaged+')');
+          for(const [id,v] of changes.slice(0,10))list.push(id.split('/node_modules/').pop()+'   '+(inventory[id]?inventory[id]+' → ':'')+v);
+          if(changes.length>10)list.push('… +'+(changes.length-10));
+        }
+        list.unshift('TeleDisk   '+ctx.version+' → '+signed.version);
+      }
       const actions=[],buttons=[];
       if(signed){
         list.push('\n'+t('autoExplain'));
-        buttons.push(t('updateNow'));
+        buttons.push(t('updateAll'));
         actions.push(()=>download({...context(),expected:signed}));
+        if(win&&valid(win.current)&&compare(win.current,bundledDriver)<0){
+          buttons.push(t('updateDriver'));actions.push(driver);
+        }
       } else {
-        const local=win&&compare(win.next,bundledDriver)<=0;
-        if(old.some(r=>r.name!=='WinFsp'||!local))list.push('\n'+t('noPackage'));
+        const local=win&&valid(win.current)&&compare(win.current,bundledDriver)<0;
+        if(!feedFailed&&old.some(r=>r.name!=='WinFsp'||!local))list.push('\n'+t('noPackage'));
         if(local){buttons.push(t('updateDriver'));actions.push(driver)}
       }
       const partial=rows.some(r=>r.unknown);
-      if(feedFailed&&old.length&&!signed)list.push(t('feedOffline'));
+      if(feedFailed&&!signed)list.push(t('feedOffline'));
       if(partial)list.push('\n'+t('partial'));
       const cancelId=buttons.length;
       buttons.push(cancelId?t('later'):'OK');
-      const message=t(cancelId?'updateNow':old.length||partial?'checkDeps':'currentDeps');
+      const message=t(cancelId?'updateNow':old.length||partial||feedFailed?'checkDeps':'currentDeps');
       const index=await ask({message,detail:list.join('\n'),buttons,cancelId,defaultId:cancelId,type:'info',noLink:true});
       if(index>=0&&index<actions.length)await actions[index]();
     } finally { showing=false }

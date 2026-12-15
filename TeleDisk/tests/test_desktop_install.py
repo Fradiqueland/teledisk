@@ -29,7 +29,7 @@ class DesktopInstallTests(unittest.TestCase):
                 item.create_system=3
                 item.external_attr=(stat.S_IFLNK|0o777)<<16
                 z.writestr(item,exe)
-        append_installer(zfile,mac,'1.4.3')
+        append_installer(zfile,mac,'1.4.4')
         with zipfile.ZipFile(zfile) as z:
             inventory=app+('/Contents/Resources/td-files.json' if mac else '/resources/td-files.json')
             record=root/inventory
@@ -74,6 +74,17 @@ class DesktopInstallTests(unittest.TestCase):
             self.assertEqual(r.returncode,0,r.stderr)
             for s in (b'  0%',b' 70%',b' 98%',b' 99%',b'100%'):self.assertIn(s,r.stdout)
             self.assertEqual((destination/binary.relative_to(folder)).read_bytes(),orig)
+            r=run()
+            self.assertEqual(r.returncode,0,r.stderr)
+            previous=list(destination.parent.glob('TeleDisk-backup.*'))
+            self.assertEqual(len(previous),1)
+            self.assertEqual((previous[0]/binary.relative_to(root)).read_bytes(),orig)
+            # Inject a failure between both renames. The old application must return.
+            normal=script.read_text()
+            script.write_text(normal.replace('mv -n "$stage/$app" "$parent/"','exit 23'))
+            self.assertEqual(run().returncode,23)
+            self.assertEqual((destination/binary.relative_to(folder)).read_bytes(),orig)
+            script.write_text(normal)
             (destination/'keep').write_bytes(b'keep')
             self.assertNotEqual(run().returncode,0)
             self.assertEqual((destination/'keep').read_bytes(),b'keep')

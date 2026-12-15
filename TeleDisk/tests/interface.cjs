@@ -35,7 +35,7 @@ async function run(){
  if(!fs.existsSync(path.join(base,'files.css')))await page.route('**/files.css',r=>r.fulfill({contentType:'text/css',body:' '}));
  await page.addInitScript(()=>{
    const state=window.demo={
-    user:{name:'António'},status:'desconectado',version:'1.4.3',hasApi:false,platform:'win32',profiles:[{id:'a',name:'A'}],active:'a',lang:'pt',freeLetters:['T','U'],letter:'T',mounted:null,winfsp:true,
+    user:{name:'António'},status:'desconectado',version:'1.4.4',hasApi:false,platform:'win32',profiles:[{id:'a',name:'A'}],active:'a',lang:'pt',freeLetters:['T','U'],letter:'T',mounted:null,winfsp:true,
     options:{economy:false,autoMount:false,miniaturas:true,autoStart:false,up:0,down:0,autoUpdate:false,folderChannels:false,encrypt:false},
     locked:true,updateReady:true,locals:[],stats:{bytes:31637382867,files:202,dirs:16},backupAt:Date.now(),
     activity:[{name:'Projetos.zip',type:'enviando',done:1000000,total:3000000,id:'task-1'}],log:['ok'],history:[...['x','y','z'].map(id=>({id,path:'/old-'+id,kind:'trash',time:Date.now()})),{id:'a',path:'/filme.mp4',kind:'trash',time:Date.now()},{id:'b',path:'/filme_outra.mp4',kind:'version',time:Date.now()}],sync:{auto:true,marcadas:0}
@@ -73,6 +73,7 @@ async function run(){
          const id=x??'b';if(!x)state.profiles.push({id,name:'B'});state.active=id;state.status=x?'conectado':'desconectado';break
        }
        case 'logout':state.status='desconectado';state.active='c';state.profiles=[{id:'c',name:'C'}];break;
+       case 'components':value={teleproto:'1.237.0',buffer:'6.0.3'};break;
        case 'update':value='latest';break;
        case 'winfsp':state.winfsp=true;break;
        case 'backup':state.dirty=false;state.backupError='';break;
@@ -81,7 +82,7 @@ async function run(){
    }};
  });
  try{
-   await page.goto(pathToFileURL(path.join(base,'index.html')).href);
+   await page.goto(process.env.TD_TEST_PAGE||pathToFileURL(path.join(base,'index.html')).href);
    await visible('#hash');await shot('login');
    await $('#loginStart').check();
    await page.waitForFunction(()=>window.demo.options.autoStart);
@@ -112,7 +113,7 @@ async function run(){
    await visible('#loginError');
    await field('id',123456);await field('hash','a'.repeat(32));await $('#hash').press('Enter');await visible('#phone');
    await $('.td-info').click();await visible('.td-help[open]');eq(await $('.td-help a').count(),0,'configured API');
-   await $('.td-help button').click();await $('.td-help').waitFor({state:'detached'});
+   await $('.td-help button').click();await click('updateApp');eq(await count('update'),1,'update before login');await $('.td-help').waitFor({state:'detached'});
    eq(await $('#phone').inputValue(),'+351 ','PT phone prefix');
    await patch({status:'reconectando',semRede:true});expect((await $('#network').innerText()).includes('Sem ligação'),'offline message');
    await patch({status:'desconectado',semRede:false});await visible('#phone');
@@ -143,7 +144,7 @@ async function run(){
    await patch({updateProgress:{label:'A aguardar',pct:null}});
    eq(await $('#upgrade progress').getAttribute('value'),null,'waiting');
    await patch({updateProgress:null});expect(await $('#upgrade').isHidden(),'update cleared');
-   await shot('home');await noScroll('home');expect((await $('#side').innerText()).includes('1.4.3'),'version');
+   await shot('home');await noScroll('home');expect((await $('#side').innerText()).includes('1.4.4'),'version');
    await click('browse');await visible('[data-action=file-only]');await click('file-only');eq(await count('file-only'),0,'manager owns its actions');
    await click('nav-home');await patch({freeLetters:[],backupError:'test backup',mountError:'test mount',dirty:true});
    expect(await button('mount').isDisabled(),'drive letter unavailable');
@@ -188,7 +189,9 @@ async function run(){
    await click('nav-home');await click('nav-settings');
    eq(await $('#autoStart').isChecked(),false,'Windows login opt-out persisted');
    eq(await $('#autoMount').isChecked(),false,'mount opt-out persisted');
-   await click('update');await click('clear');eq(await count('update'),1,'update');eq(await count('clear'),1,'clear cache');
+   await click('update');await click('clear');eq(await count('update'),2,'update');
+   await $('#components summary').click();await $('#components b').first().waitFor();
+   expect((await $('#components').innerText()).includes('1.237.0'),'bundled dependencies');eq(await count('clear'),1,'clear cache');
    await click('nav-logs');await patch({log:['<img src=x id=bad>']});eq(await $('#bad').count(),0,'log is escaped');
    await click('new');await visible('#phone');await $('#profile').selectOption('a');await click('nav-sync');eq(await $('#chats label').count(),0,'profile clears chats');
    await patch({updateReady:false,profiles:[{id:'a',name:'A'.repeat(200)},{id:'b',name:'B'}],user:{name:'Bob'.repeat(60)}});

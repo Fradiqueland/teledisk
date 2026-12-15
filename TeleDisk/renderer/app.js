@@ -7,6 +7,9 @@ const pending=new Set();
 let s,lang='en',page='home',view='',chats=[],qr=false,group='trash';
 const directText={"ramOnly": ["Direct transfers · no file cache on disk", "Transferências diretas · sem cache de ficheiros no disco", "Transferencias directas · sin caché de archivos en disco", "Transferts directs · aucun cache de fichiers sur disque", "सीधा ट्रांसफ़र · डिस्क पर फ़ाइल कैश नहीं", "نقل مباشر دون تخزين الملفات مؤقتًا على القرص", "直接传输 · 不在磁盘缓存文件", "সরাসরি স্থানান্তর · ডিস্কে ফাইল ক্যাশ নেই", "Прямая передача без кеша файлов на диске", "Transfer langsung tanpa cache berkas di disk"], "directHelp": ["0 MiB/s = unlimited. Copy files sequentially. For editing, download a copy and upload it again.", "0 MiB/s = sem limite. Copia os ficheiros sequencialmente. Para editar, descarrega uma cópia e volta a enviá-la.", "0 MiB/s = sin límite. Copia en secuencia. Para editar, descarga y vuelve a subir el archivo.", "0 MiB/s = illimité. Copiez en séquence. Pour modifier, téléchargez puis renvoyez le fichier.", "0 MiB/s = असीमित। क्रम से कॉपी करें। संपादन के लिए डाउनलोड करके फिर भेजें।", "٠ يعني بلا حد. انسخ بالتسلسل. للتعديل نزّل نسخة ثم أعد رفعها.", "0 MiB/s 表示不限速。请顺序复制。编辑前请下载，完成后重新上传。", "0 MiB/s = সীমাহীন। ক্রমানুসারে কপি করুন। সম্পাদনার জন্য ডাউনলোড করে আবার পাঠান।", "0 МиБ/с — без лимита. Копируйте последовательно. Для правки скачайте и загрузите заново.", "0 MiB/dtk = tanpa batas. Salin berurutan. Untuk mengedit, unduh dan unggah kembali."], "economy": ["Low memory mode", "Poupar memória", "Ahorrar memoria", "Économiser la mémoire", "कम मेमोरी मोड", "توفير الذاكرة", "低内存模式", "মেমরি সাশ্রয়", "Экономия памяти", "Hemat memori"], "freeDisk": ["Free space", "Espaço livre", "Espacio libre", "Espace libre", "खाली जगह", "المساحة المتاحة", "可用空间", "খালি স্থান", "Свободно", "Ruang kosong"], "oldCache": ["Previous cache", "Cache anterior", "Caché anterior", "Ancien cache", "पुराना कैश", "ذاكرة مؤقتة سابقة", "旧缓存", "পুরোনো ক্যাশ", "Старый кеш", "Cache lama"], "pendingTx": ["Pending uploads", "Envios pendentes", "Envíos pendientes", "Envois en attente", "लंबित अपलोड", "عمليات رفع معلقة", "待上传", "অপেক্ষমাণ আপলোড", "Ожидают отправки", "Unggahan tertunda"], "confirmedTx": ["Confirmed by Telegram", "Confirmado pelo Telegram", "Confirmado por Telegram", "Confirmé par Telegram", "Telegram द्वारा पुष्टि", "أكده تيليجرام", "Telegram 已确认", "Telegram নিশ্চিত করেছে", "Подтверждено Telegram", "Dikonfirmasi Telegram"], "eta": ["Remaining", "Tempo restante", "Tiempo restante", "Temps restant", "शेष", "المتبقي", "剩余时间", "বাকি সময়", "Осталось", "Tersisa"], "tmp": ["Temporary files", "Temporários", "Temporales", "Fichiers temporaires", "अस्थायी फ़ाइलें", "ملفات مؤقتة", "临时文件", "অস্থায়ী ফাইল", "Временные файлы", "Berkas sementara"], "cleanSafe": ["Clear verified cache", "Limpar cache verificada", "Limpiar caché verificada", "Vider le cache vérifié", "सत्यापित कैश हटाएँ", "مسح التخزين المؤقت المتحقق منه", "清理已验证的缓存", "যাচাইকৃত ক্যাশ মুছুন", "Очистить проверенный кеш", "Bersihkan cache terverifikasi"], "retryTx": ["Resume from originals", "Retomar dos originais", "Reanudar desde originales", "Reprendre depuis les originaux", "मूल से फिर शुरू करें", "استئناف من الأصل", "从源文件继续", "মূল ফাইল থেকে চালান", "Продолжить из исходников", "Lanjutkan dari berkas asli"], "forgetTx": ["Forget pending transfers?", "Esquecer transferências pendentes?", "¿Olvidar transferencias pendientes?", "Oublier les transferts en attente ?", "लंबित ट्रांसफ़र भूलें?", "نسيان عمليات النقل المعلقة؟", "忘记待处理传输？", "অপেক্ষমাণ স্থানান্তর ভুলে যাবেন?", "Забыть ожидающие передачи?", "Lupakan transfer tertunda?"], "protectIndex": ["Encrypt catalogue and names", "Cifrar índice e nomes", "Cifrar índice y nombres", "Chiffrer le catalogue et les noms", "सूची और नाम एन्क्रिप्ट करें", "تشفير الفهرس والأسماء", "加密索引和名称", "সূচি ও নাম এনক্রিপ্ট করুন", "Зашифровать каталог и имена", "Enkripsi indeks dan nama"], "vaultNote": ["Use only updated clients. Keep this passphrase. Older messages stay unchanged. File content has its own encryption setting.", "Usa apenas versões atualizadas. Guarda esta frase. As mensagens antigas mantêm-se. A cifragem do conteúdo é uma opção separada.", "Usa versiones actualizadas. Guarda la frase. Los mensajes anteriores se conservan. El contenido se cifra por separado.", "Utilisez les versions à jour. Gardez la phrase. Les anciens messages restent inchangés. Chiffrez le contenu séparément.", "नए संस्करण ही उपयोग करें। पासफ़्रेज़ रखें। पुराने संदेश नहीं बदलेंगे। सामग्री का एन्क्रिप्शन अलग है।", "استخدم الإصدارات المحدثة واحفظ العبارة. تبقى الرسائل القديمة. تشفير المحتوى منفصل.", "仅使用新版本。请保存口令。旧消息不变，文件内容需单独加密。", "হালনাগাদ সংস্করণ ব্যবহার করুন। বাক্যাংশ রাখুন। পুরোনো বার্তা অপরিবর্তিত। বিষয়বস্তুর এনক্রিপশন আলাদা।", "Используйте новые версии. Сохраните фразу. Старые сообщения не меняются. Содержимое шифруется отдельно.", "Gunakan versi terbaru. Simpan frasa sandi. Pesan lama tetap ada. Enkripsi isi diatur terpisah."], "unlockCatalog": ["Unlock catalogue", "Desbloquear índice", "Desbloquear índice", "Déverrouiller le catalogue", "सूची अनलॉक करें", "فتح الفهرس", "解锁索引", "সূচি খুলুন", "Открыть каталог", "Buka indeks"], "exportIndex": ["Export catalogue", "Exportar índice", "Exportar índice", "Exporter le catalogue", "सूची निर्यात करें", "تصدير الفهرس", "导出索引", "সূচি রপ্তানি", "Экспорт каталога", "Ekspor indeks"], "importIndex": ["Recover in a new folder", "Recuperar numa nova pasta", "Recuperar en otra carpeta", "Récupérer dans un nouveau dossier", "नए फ़ोल्डर में पुनर्प्राप्त करें", "استعادة في مجلد جديد", "恢复到新文件夹", "নতুন ফোল্ডারে পুনরুদ্ধার", "Восстановить в новую папку", "Pulihkan di folder baru"], "mountDriver": ["Files works without installation. Mounting a drive requires WinFsp.", "O gestor de ficheiros funciona sem instalação. Montar a unidade requer o WinFsp.", "Archivos funciona sin instalación. Montar requiere WinFsp.", "Fichiers fonctionne sans installation. Le montage exige WinFsp.", "फ़ाइलों के लिए इंस्टॉलेशन नहीं चाहिए। ड्राइव हेतु WinFsp चाहिए।", "الملفات تعمل دون تثبيت. يتطلب تحميل القرص WinFsp.", "文件管理无需安装。挂载需要 WinFsp。", "ফাইল ব্যবহার করতে ইনস্টল লাগে না। মাউন্টে WinFsp লাগে।", "Файлы доступны без установки. Для диска нужен WinFsp.", "Berkas dapat digunakan tanpa instalasi. Memasang drive memerlukan WinFsp."]};
 Object.assign(directText,{
+ updateApp:['Update','Atualizar','Actualizar','Mettre à jour','अपडेट करें','تحديث','更新','আপডেট','Обновить','Perbarui'],
+ checking:['Checking…','A verificar…','Comprobando…','Vérification…','जाँच जारी…','جارٍ التحقق…','正在检查…','যাচাই চলছে…','Проверка…','Memeriksa…'],
+ included:['Bundled components','Componentes incluídos','Componentes incluidos','Composants inclus','शामिल घटक','المكونات المضمنة','包含的组件','অন্তর্ভুক্ত উপাদান','Включённые компоненты','Komponen yang disertakan'],
  pickAll:["Select all", "Selecionar tudo", "Seleccionar todo", "Tout sélectionner", "सभी चुनें", "تحديد الكل", "全选", "সব নির্বাচন করুন", "Выбрать всё", "Pilih semua"],
  pickNone:["Clear selection", "Limpar seleção", "Borrar selección", "Tout désélectionner", "चयन हटाएँ", "إلغاء التحديد", "取消全选", "নির্বাচন বাতিল করুন", "Снять выделение", "Batalkan pilihan"],
  purgeTrash:["Delete selected", "Eliminar seleção", "Eliminar selección", "Supprimer la sélection", "चयनित हटाएँ", "حذف المحدد", "删除所选项", "নির্বাচিতগুলি মুছুন", "Удалить выбранное", "Hapus pilihan"],
@@ -67,7 +70,7 @@ function shell(){
  const on=connected();
  document.body.classList.toggle('login',!on);
  $('side').innerHTML='<div class="logo"><img src="../assets/icon.png" alt="">TeleDisk</div><nav>'+Object.entries(nav()).map(([id,label])=>btn('nav-'+id,label,id,page===id?'selected':'')).join('')+'</nav>'+(on?TeleDiskCreator.creator(lang,s):'')+'<div class="bottom">'+icon('user')+'<b>'+esc(s.user?.name||'Telegram')+'</b><span>'+esc(s.version?'v'+s.version+' ':'')+(s.portable?tx('Portátil','Portable','Portátil'):'')+'</span></div>';
- $('top').innerHTML=(on?'<h1>'+nav()[page]+'</h1>':'<div class="logo"><img src="../assets/icon.png" alt="">TeleDisk</div>')+'<div class="actions">'+(on?'':TeleDiskCreator.infoButton(lang))+(s.profiles.length>1?'<select id="profile" aria-label="'+tx('Conta ativa','Active account','Cuenta activa')+'">'+s.profiles.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===s.active?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select>':'')+languages()+(on?btn('new',tx('Adicionar conta','Add account','Añadir cuenta'),'plus'):'')+'</div>';
+ $('top').innerHTML=(on?'<h1>'+nav()[page]+'</h1>':'<div class="logo"><img src="../assets/icon.png" alt="">TeleDisk</div>')+'<div class="actions">'+btn('updateApp',dt('updateApp'),'sync','td-update')+(on?'':TeleDiskCreator.infoButton(lang))+(s.profiles.length>1?'<select id="profile" aria-label="'+tx('Conta ativa','Active account','Cuenta activa')+'">'+s.profiles.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===s.active?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select>':'')+languages()+(on?btn('new',tx('Adicionar conta','Add account','Añadir cuenta'),'plus'):'')+'</div>';
 }
 function login(){
  const t=tx;
@@ -94,7 +97,7 @@ function settings(){
  const c=s.options,t=tx;
  return '<section><h2>'+t('Funcionamento','General','General')+'</h2>'+'<p>'+dt('ramOnly')+'</p>'+toggle('economy',dt('economy'),c.economy)+toggle('autoMount',t('Montar ao iniciar','Mount on startup','Montar al iniciar'),c.autoMount)+toggle('autoStart',t('Iniciar com o sistema','Start at login','Iniciar con el sistema'),c.autoStart)+'<small id="startupInfo" role="status" hidden></small>'+toggle('miniaturas',t('Pré-carregar miniaturas','Preload thumbnails','Precargar miniaturas'),c.miniaturas)+toggle('folderChannels',t('Criar um canal privado por nova pasta de raiz','Create a private channel for each new top-level folder','Crear un canal privado por cada nueva carpeta raíz'),c.folderChannels)+'<div class="fields">'+[input('up',t('Envio','Upload','Subida')+' (MiB/s)','number',c.up,'min="0" max="500" step="any" required'),input('down',t('Descarga','Download','Descarga')+' (MiB/s)','number',c.down,'min="0" max="500" step="any" required')].join('')+'</div><small>'+dt('directHelp')+'</small></section>'+
  '<section><h2>'+t('Privacidade','Privacy','Privacidad')+'</h2>'+toggle('encrypt',t('Cifrar novos ficheiros antes de enviar','Encrypt new uploads','Cifrar archivos nuevos antes de enviar'),c.encrypt)+'<p>'+t('Guarda a frase secreta em segurança. É necessária em cada sessão para abrir os ficheiros cifrados. Os nomes, o índice e a cache local não são cifrados por esta opção.','Keep your passphrase safe. Enter it each session to open encrypted files. Names, index and local cache remain unencrypted.','Guarda la frase en un lugar seguro. Se necesita en cada sesión. Los nombres, el índice y la caché local no se cifran.')+'</p>'+input('secret',t('Frase secreta (mínimo 10 caracteres)','Passphrase (10+ characters)','Frase secreta (mínimo 10 caracteres)'),'password','','autocomplete="new-password"')+input('repeatSecret',t('Repetir frase','Repeat passphrase','Repetir frase'),'password','','autocomplete="new-password"')+'<div class="spread"><small id="lockState" role="status"></small>'+btn('lock',t('Bloquear agora','Lock now','Bloquear ahora'),'unlock')+'</div></section>'+
- '<section><h2>'+t('Atualizações','Updates','Actualizaciones')+'</h2>'+toggle('autoUpdate',dt('checkStartup'),c.autoUpdate)+'<p>'+dt('checkNote')+'</p><div class="actions">'+btn('update',t('Verificar','Check','Verificar'),'sync')+'</div></section><section><h2>'+t('Conta e dados locais','Account and local data','Cuenta y datos locales')+'</h2><p id="cacheInfo"></p><div id="resumes" class="actions">'+btn('retry',dt('retryTx'))+btn('forget',dt('forgetTx'))+'</div><p>'+dt('vaultNote')+'</p><div class="actions">'+(s.protectedIndex?'✓ '+dt('protectIndex'):btn('protectIndex',dt('protectIndex'),'lock'))+'</div><div class="actions">'+btn('clear',dt('cleanSafe'))+btn('exportIndex',dt('exportIndex'))+btn('importIndex',dt('importIndex'))+btn('logout',t('Terminar sessão','Sign out','Cerrar sesión'),'user','danger')+'</div></section><div class="save">'+btn('save',t('Guardar alterações','Save changes','Guardar cambios'),'check','primary')+'</div>';
+ '<section><h2>'+t('Atualizações','Updates','Actualizaciones')+'</h2>'+toggle('autoUpdate',dt('checkStartup'),c.autoUpdate)+'<p>'+dt('checkNote')+'</p><div class="actions">'+btn('update',t('Verificar','Check','Verificar'),'sync')+'</div><details id="components"><summary>'+dt('included')+'</summary><div></div></details></section><section><h2>'+t('Conta e dados locais','Account and local data','Cuenta y datos locales')+'</h2><p id="cacheInfo"></p><div id="resumes" class="actions">'+btn('retry',dt('retryTx'))+btn('forget',dt('forgetTx'))+'</div><p>'+dt('vaultNote')+'</p><div class="actions">'+(s.protectedIndex?'✓ '+dt('protectIndex'):btn('protectIndex',dt('protectIndex'),'lock'))+'</div><div class="actions">'+btn('clear',dt('cleanSafe'))+btn('exportIndex',dt('exportIndex'))+btn('importIndex',dt('importIndex'))+btn('logout',t('Terminar sessão','Sign out','Cerrar sesión'),'user','danger')+'</div></section><div class="save">'+btn('save',t('Guardar alterações','Save changes','Guardar cambios'),'check','primary')+'</div>';
 }
 
 
@@ -158,6 +161,7 @@ function renderHome(){
 function render(state,force=false){
  if(!state)return;
  const banner=$('upgrade'),notice=state.updateProgress;
+ for(const id of ['updateApp','update'])disable(id,!!notice||pending.has('updateApp')||pending.has('update'));
  banner.hidden=!notice;
  if(notice){
    banner.firstElementChild.textContent=notice.label+(notice.pct==null?'':' · '+notice.pct+'%');
@@ -257,6 +261,14 @@ function resetLoginErrors(){
 }
 async function act(k){
  const t=tx;
+ if(k==='updateApp'||k==='update'){
+   if(s.updateProgress||pending.has(k==='update'?'updateApp':'update'))return;
+   const b=actionButton(k),label=b?.innerHTML;
+   if(b)b.textContent=dt('checking');
+   try{const result=await call('update');if(result==='latest')toast(t('Versão atual','Up to date','Versión actual'))}
+   finally{if(b)b.innerHTML=label}
+   return;
+ }
  if(k==='browse')k='nav-files';
  if(k.startsWith('nav-')){
    const dest=k.slice(4);if(dest===page||!Object.hasOwn(nav(),dest)||!discard())return;
@@ -346,7 +358,6 @@ async function act(k){
  if(k.startsWith('remove-')){await call('removeFolder',k.slice(7));return refresh()}
  if(k==='logout'&&!confirm(t('Terminar a sessão desta conta?','Sign out of this account?','¿Cerrar esta sesión?')))return;
  const ret=await call(k);
- if(k==='update'&&ret!=='reviewed')toast(ret==='unconfigured'?t('Canal por configurar','No feed configured','Canal sin configurar'):ret==='latest'?t('Versão atual','Up to date','Versión actual'):t('Atualização descarregada','Update downloaded','Actualización descargada'));
  if(['backup','clear','local'].includes(k))toast(t('Concluído','Done','Completado'));
  if(k!=='portal')await refresh();
 }
@@ -365,6 +376,7 @@ document.addEventListener('click',async event=>{
    pending.delete(k);
    b.removeAttribute('aria-busy');b.disabled=false;
    if(!b.isConnected)disable(k,false);
+   if(k==='updateApp'||k==='update')for(const id of ['updateApp','update'])disable(id,!!s.updateProgress||pending.has('updateApp')||pending.has('update'));
    if(k==='list')disable('sync',s.sync.rodando);
    if(k==='lock')disable('lock',s.locked);
    if(k==='local')disable(k,s.localBusy||!s.locals.length);
@@ -416,3 +428,13 @@ document.addEventListener('change',async({target:x})=>{
  finally{x.disabled=false;if(x.id==='auto')pending.delete('autoSync')}
 });
 api.listen(state=>{stateRevision++;render(state)});refresh().catch(report);
+
+document.addEventListener('toggle',async event=>{
+ const box=event.target;
+ if(box.id!=='components'||!box.open||box.lastElementChild.childElementCount)return;
+ try{
+   const data=await call('components');
+   if(!box.isConnected||!data)return;
+   box.lastElementChild.innerHTML=Object.entries(data).map(([id,v])=>'<div><span>'+esc(id.replaceAll('/node_modules/',' › '))+'</span><b>'+esc(v)+'</b></div>').join('');
+ }catch(e){toast(e.message)}
+},true);

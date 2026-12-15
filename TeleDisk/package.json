@@ -1,7 +1,7 @@
 {
   "name": "teledisk",
   "productName": "TeleDisk",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "description": "TeleDisk – Unidade virtual para Telegram",
   "author": "TeleDisk",
   "license": "MIT",
@@ -18,7 +18,7 @@
   "dependencies": {
     "big-integer": "1.6.52",
     "qrcode": "1.5.4",
-    "teleproto": "1.236.0"
+    "teleproto": "1.237.0"
   },
   "devDependencies": {
     "electron": "45.7.0",

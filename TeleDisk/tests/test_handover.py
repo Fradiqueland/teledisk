@@ -20,23 +20,23 @@ class Handover(unittest.TestCase):
    compiler=Path(os.environ['SystemRoot'])/'Microsoft.NET'/'Framework64'/'v4.0.30319'/'csc.exe'
    old=app/'TeleDisk.exe'
    new=root/'updated.exe'
-   for exe,version,body in [(old,'1.4.2','Console.ReadLine();'),(new,'1.4.3','System.IO.File.WriteAllText("ran.txt","OK");')]:
+   for exe,version,body in [(old,'1.4.3','Console.ReadLine();'),(new,'1.4.4','System.IO.File.WriteAllText("ran.txt","OK");')]:
     code=root/'test.cs'
     code.write_text('using System;[assembly:System.Reflection.AssemblyInformationalVersion("'+version+'")] class Entry {static void Main(){'+body+'}}')
     subprocess.run([compiler,'/nologo','/target:exe','/out:'+str(exe),code],check=True)
    (app/'resources'/'app.asar').write_bytes(b'old')
-   (app/'resources'/'portable.flag').write_text('TeleDisk 1.4.2')
+   (app/'resources'/'portable.flag').write_text('TeleDisk 1.4.3')
    with zipfile.ZipFile(root/'prior.zip','w') as z:
     for fn in ['TeleDisk.exe','resources/app.asar','resources/portable.flag']:z.write(app/fn,fn)
    with zipfile.ZipFile(root/'new.zip','w') as z:
     z.write(new,'TeleDisk.exe')
     z.writestr('resources/app.asar',b'new')
-    z.writestr('resources/portable.flag','TeleDisk 1.4.3')
+    z.writestr('resources/portable.flag','TeleDisk 1.4.4')
    bd=root/'build'
    bd.mkdir()
    for f in (BASE/'build').iterdir():
     if f.suffix in ('.sha256','.cs'):shutil.copyfile(f,bd/f.name)
-   (bd/'legacy-1.4.2.sha256').write_bytes(installer.inventory(root/'prior.zip').encode('utf-8'))
+   (bd/'legacy-1.4.3.sha256').write_bytes(installer.inventory(root/'prior.zip').encode('utf-8'))
    (root/'assets').mkdir()
    shutil.copyfile(BASE/'assets/icon.ico',root/'assets/icon.ico')
    previous=installer.HERE

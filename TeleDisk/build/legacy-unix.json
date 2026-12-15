@@ -1,0 +1,32 @@
+{
+  "TeleDisk-1.4.2-Linux-x64": {
+    "exe": "32a882c9954bbae1faa9f1c5713f58126e0436fd696c59738c4c24c69245cae1",
+    "app": "eb5e75197b1f1c151e21a0cb5e4c67fc7f57a79909cf04f32a1bf6f4f4d3d5f9",
+    "count": 75
+  },
+  "TeleDisk-1.4.2-macOS-Apple-Silicon": {
+    "exe": "f1d31a92f0c267d3b0c53014f0d8ce02748531937f27a20cc57a8d2be594a6dd",
+    "app": "eb5e75197b1f1c151e21a0cb5e4c67fc7f57a79909cf04f32a1bf6f4f4d3d5f9",
+    "count": 274
+  },
+  "TeleDisk-1.4.2-macOS-Intel": {
+    "exe": "07a97652117dc018043be805f0c61e61f1471d9440fbaed10fc72412e1181bab",
+    "app": "eb5e75197b1f1c151e21a0cb5e4c67fc7f57a79909cf04f32a1bf6f4f4d3d5f9",
+    "count": 274
+  },
+  "TeleDisk-1.4.3-Linux-x64": {
+    "exe": "32a882c9954bbae1faa9f1c5713f58126e0436fd696c59738c4c24c69245cae1",
+    "app": "815d7850383b9d50e250d00fefd4bcccd7ec07c618339f00e04172449754b964",
+    "count": 75
+  },
+  "TeleDisk-1.4.3-macOS-Apple-Silicon": {
+    "exe": "f1d31a92f0c267d3b0c53014f0d8ce02748531937f27a20cc57a8d2be594a6dd",
+    "app": "815d7850383b9d50e250d00fefd4bcccd7ec07c618339f00e04172449754b964",
+    "count": 274
+  },
+  "TeleDisk-1.4.3-macOS-Intel": {
+    "exe": "07a97652117dc018043be805f0c61e61f1471d9440fbaed10fc72412e1181bab",
+    "app": "815d7850383b9d50e250d00fefd4bcccd7ec07c618339f00e04172449754b964",
+    "count": 274
+  }
+}

@@ -42,7 +42,14 @@ function verify(m, key) {
   }
   const signature = typeof m.signature === 'string' && m.signature.length === 88
     ? Buffer.from(m.signature, 'base64') : Buffer.alloc(0);
-  // Manter o formato de assinatura publicado. O tamanho é limitado localmente.
+  // Keep the original payload signature. Authenticate the optional component list separately.
+  if(m.components!==undefined){
+    const c=m.components;
+    if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).length>1024||
+      Object.entries(c).some(([k,v])=>!/^[@A-Za-z0-9._/-]{1,180}$/.test(k)||typeof v!=='string'||!/^\d+[.]\d+[.]\d+([.][0-9]+)?$/.test(v))||
+      typeof m.componentsSignature!=='string'||!crypto.verify(null,Buffer.from(JSON.stringify([m.signature,c])),publicKey,Buffer.from(m.componentsSignature,'base64')))
+      throw Error('Invalid component inventory');
+  }
   const signed = Buffer.from([m.version, m.url, m.sha256, m.target].join('\n'));
   if (signature.length !== 64 || signature.toString('base64') !== m.signature ||
       !crypto.verify(null, signed, publicKey, signature)) throw Error('Assinatura inválida.');
@@ -53,7 +60,19 @@ function verify(m, key) {
 async function* receive(url, limit, timeout, progress) {
   validateUrl(url);
   const signal = AbortSignal.timeout(timeout);
-  const response = await fetch(url, { redirect:'error', signal, headers:{ 'Accept-Encoding':'identity', 'User-Agent':'TeleDisk/'+require('../package.json').version, 'Accept':'*/*' } });
+  const github=url.startsWith('https://github.com/Fradiqueland/teledisk/releases/download/');
+  const headers={'Accept-Encoding':'identity','User-Agent':'TeleDisk/'+require('../package.json').version,'Accept':'*/*'};
+  const options={signal,headers,credentials:'omit',redirect:github?'manual':'error'};
+  let response=await fetch(url,options);
+  if(github && [301,302,303,307,308].includes(response.status)){
+    const location=response.headers.get('location');
+    await response.body?.cancel().catch(()=>{});
+    validateUrl(location);
+    const dst=new URL(location);
+    if(dst.origin!=='https://release-assets.githubusercontent.com' || !dst.pathname.startsWith('/github-production-release-asset/'))
+      throw Error('Invalid GitHub release redirect');
+    response=await fetch(location,{...options,redirect:'error'});
+  }
   if (response.status !== 200 || !response.body) {
     await response.body?.cancel().catch(() => {});
     throw Error('Resposta de atualização inválida. HTTP ' + response.status);

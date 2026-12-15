@@ -23,9 +23,16 @@ def installer(archive,mac,version):
                 with z.open(i) as f:
                     for part in iter(lambda:f.read(1024*1024),b''): h.update(part)
                 entries.append(h.hexdigest()+'  '+n)
+    # Only recognize a known binary and app pair. Preserve the entire old tree.
+    legacy=json.loads(Path(__file__).with_name('legacy-unix.json').read_text('utf8'))
+    rel='Contents/Resources/app.asar' if mac else 'resources/app.asar'
+    prefix=folder+'/'
+    digests={entry[66+len(prefix):]:entry[:64] for entry in entries}
+    known=[f"{v['exe']}:{v['app']}:{v['count']}" for k,v in legacy.items() if ('macOS' in k)==mac]
+    known.append(f"{digests[exe]}:{digests.get(rel,'-')}:{len(entries)+len(links)}")
     script=Path(__file__).with_name('desktop-install.sh').read_text('utf8')
     for key,val in {'OS':'Darwin' if mac else 'Linux','EXE':exe,'VERSION':version,
-                    'APP':folder,'COUNT':str(len(entries)),'LINKS':'\n '.join(links),
+                    'APP':folder,'PRIOR':'|'.join(known),'ASAR':rel,'COUNT':str(len(entries)),'LINKS':'\n '.join(links),
                     'HASHES':'\n'.join(entries)}.items():
         script=script.replace('@'+key+'@',val)
     return ('Install-TeleDisk.command' if mac else 'Install-TeleDisk.sh'),script.encode('utf8')

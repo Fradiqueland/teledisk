@@ -19,7 +19,7 @@ static class SetupChecks {
         using(var stream=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json))) return Setup.ParseLatest(i,stream);
     }
     static void Dependencies(string root) {
-        Check(Setup.Describe(3,"2.26.22","1.236.0").Contains("Substituir GramJS"),"replace client");
+        Check(Setup.Describe(3,"2.26.22","1.237.0").Contains("Substituir GramJS"),"replace client");
         Check(Setup.Number("45.10.0")>Setup.Number("45.9.9"),"numeric comparison");
         Check(Setup.Number("2.2.26323.0")==Setup.Number("2.2.26323"),"four-part version");
         foreach(var bad in new[]{null,"1.2","1.2.3-rc.1","45.7.0\n","v2.0.5","1.0.0 /i a.msi","-1.0.3"})
@@ -108,6 +108,8 @@ static class SetupChecks {
     [STAThread]
     public static void Main() {
         var helperDigest = new string('a',64);
+        Check(Setup.InstalledFiles(new[]{"1.4.3",helperDigest})["resources/app.asar"]=="815d7850383b9d50e250d00fefd4bcccd7ec07c618339f00e04172449754b964","1.4.3 inventory");
+        Check(Setup.Describe(3,"1.236.0","1.237.0").Contains("Atualizar"),"Teleproto upgrade");
         var previousFiles = Setup.InstalledFiles(new[]{"1.4.2",helperDigest});
         Check(previousFiles["Uninstall.exe"]==helperDigest,"previous uninstaller");
         Check(previousFiles["resources/app.asar"]=="eb5e75197b1f1c151e21a0cb5e4c67fc7f57a79909cf04f32a1bf6f4f4d3d5f9","1.4.2 inventory");

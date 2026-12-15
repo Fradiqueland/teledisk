@@ -232,3 +232,35 @@ test('Unix inventory reads a regular app.asar, rejects tampering and extra perso
  await assert.rejects(tree(env.root,false),/Unknown/);
  assert.equal(fs.readFileSync(path.join(env.root,'personal'),'utf8'),'save');
 });
+
+test('GitHub release assets use one HTTPS redirect to the release CDN only',async t=>{
+  const {receive}=require('../src/updates');
+  const url='https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/updates.json';
+  const cdn='https://release-assets.githubusercontent.com/github-production-release-asset/42/x?sig=test';
+  let location=cdn,calls=0;
+  t.mock.method(globalThis,'fetch',async (u,opts)=>{
+    calls++;
+    assert.equal(opts.credentials,'omit');
+    if(u===url){
+      assert.equal(opts.redirect,'manual');
+      return new Response(null,{status:302,headers:{location}});
+    }
+    assert.equal(u,cdn);
+    assert.equal(opts.redirect,'error');
+    return Response.json({ok:true});
+  });
+  const consume=async()=>{for await(const chunk of receive(url,2048,2000))assert.ok(chunk.length)};
+  await consume();assert.equal(calls,2);
+  for(location of ['http://release-assets.githubusercontent.com/a',cdn.replace('.com/','.com.evil.test/'),cdn.replace('github-production','other'),'https://example.org/a']){
+    await assert.rejects(consume);
+  }
+  assert.equal(calls,6);
+});
+test('signed component list is bound to the specific release and platform',()=>{
+  const m=signed();
+  m.components={teleproto:'1.237.0','nested/node_modules/lib':'2.0.0'};
+  m.componentsSignature=crypto.sign(null,Buffer.from(JSON.stringify([m.signature,m.components])),privateKey).toString('base64');
+  verify(m,publicKey);
+  m.components.teleproto='1.238.0';
+  assert.throws(()=>verify(m,publicKey),/inventory/);
+});

@@ -28,7 +28,7 @@ function fixture(t,action){
 }
 test('candidate dependency tree',()=>{
  const lock=require('../package-lock.json').packages
- assert.equal(lock['node_modules/teleproto'].version,'1.236.0')
+ assert.equal(lock['node_modules/teleproto'].version,'1.237.0')
  assert.ok(!Object.keys(lock).some(s=>/node_modules\/(websocket|yaeti|telegram)$/.test(s)))
 })
 for(const size of [1,512*KiB,512*KiB+1,10*MiB,10*MiB+1,21*MiB+3]){

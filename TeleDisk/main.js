@@ -228,7 +228,12 @@ async function run(k,x){
  case 'portal':return shell.openExternal('https://my.telegram.org/apps');
  case 'stopQr':e._loginPending=null;e.pararReconexao();return e.cancelQr();
  case 'winfsp':return installDriver();
- case 'update':await checks.check(true);return 'reviewed';
+ case 'components': {
+   const versions={...require('./src/components.json')};
+   if(process.platform!=='win32') delete versions.WinFsp;
+   return versions;
+ }
+ case 'update':if(!updateProgress)await checks.check(true);return 'reviewed';
  case 'logout':{
    if(!e.user)throw Error('Sem ligação.');
    changing=true;

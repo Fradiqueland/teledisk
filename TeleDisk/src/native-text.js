@@ -2,6 +2,8 @@
 // Tray, update, sign-out and backup dialogs, in the same order as renderer/locales.
 const {names}=require('../renderer/locales');
 const lines={
+ updateAll:'Update all|Atualizar tudo|Actualizar todo|Tout mettre à jour|सभी अपडेट करें|تحديث الكل|全部更新|সব আপডেট করুন|Обновить всё|Perbarui semua',
+ included:'Included components|Componentes incluídos|Componentes incluidos|Composants inclus|शामिल घटक|المكونات المضمنة|包含的组件|অন্তর্ভুক্ত উপাদান|Включённые компоненты|Komponen yang disertakan',
  feedOffline:'Signed update service unavailable.|Serviço de atualizações assinadas indisponível.|Servicio de actualizaciones firmadas no disponible.|Service de mises à jour signées indisponible.|हस्ताक्षरित अपडेट सेवा उपलब्ध नहीं है।|خدمة التحديثات الموقّعة غير متاحة.|签名更新服务不可用。|স্বাক্ষরিত আপডেট পরিষেবা অনুপলব্ধ।|Сервис подписанных обновлений недоступен.|Layanan pembaruan bertanda tangan tidak tersedia.',
  optionalDriver:'Optional, not installed|Opcional, não instalado|Opcional, no instalado|Facultatif, non installé|वैकल्पिक, इंस्टॉल नहीं है|اختياري، غير مثبت|可选，未安装|ঐচ্ছিক, ইনস্টল করা নেই|Необязательный, не установлен|Opsional, belum dipasang',
  updateNow:"Update|Atualizar|Actualizar|Mettre à jour|अपडेट करें|تحديث|更新|আপডেট করুন|Обновить|Perbarui",

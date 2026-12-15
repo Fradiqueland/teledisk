@@ -10,7 +10,7 @@ import installer
 class Handover(unittest.TestCase):
  def test_restart_portable(self):
   with tempfile.TemporaryDirectory(prefix='td-handover-') as name:
-   root=Path(name)
+   root=Path(name).resolve()
    app=root/'old'
    app.mkdir()
    (app/'resources').mkdir()

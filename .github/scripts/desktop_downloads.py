@@ -156,13 +156,18 @@ def signed_feed(releases, selected, folder, base):
     gh('release', 'download', tag, '--pattern', file.name, '--dir', str(folder))
     if digest(file) != item['digest']:
         raise ValueError('Signed manifest digest mismatch')
+    packages = {a['name']: a['digest'] for _, a in selected.values()}
+    verify_feed(file, tag, packages, base)
+    return file, item['digest']
+
+
+def verify_feed(file, tag, packages, base):
     rows = json.loads(file.read_text('utf-8'))
     mapping = {'win32-x64': 'Setup.exe', 'win32-x64-portable': 'Setup.exe',
                'darwin-x64': 'macOS-Intel.zip', 'darwin-arm64': 'macOS-Apple-Silicon.zip',
                'linux-x64': 'Linux-x64.zip'}
     if set(rows) != set(mapping):
         raise ValueError('Missing signed platforms')
-    packages = {a['name']: a['digest'] for _, a in selected.values()}
     for target, suffix in mapping.items():
         name = f'TeleDisk-{tag[1:]}-{suffix}'
         row = rows[target]
@@ -175,7 +180,6 @@ def signed_feed(releases, selected, folder, base):
         const key=require('./TeleDisk/updates.json').publicKey;
         for(const row of Object.values(require(process.argv[1])))verify(row,key);
     """, str(file.resolve())], check=True)
-    return file, item['digest']
 
 
 def run(folder):

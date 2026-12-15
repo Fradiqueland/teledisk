@@ -1,0 +1,40 @@
+name: Verify and attach signed desktop updates
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/desktop-updates/*.json']
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Match the offline signatures against the draft packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./TeleDisk/package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          url=$(gh release view "v$version" --json apiUrl --jq .apiUrl)
+          gh api "$url" > "$RUNNER_TEMP/release.json"
+          python3 - "$version" "$RUNNER_TEMP/release.json" <<'PY'
+          from pathlib import Path
+          import sys, json
+          sys.path.insert(0, '.github/scripts')
+          import desktop_downloads as app
+          version, path = sys.argv[1:]
+          draft = json.loads(Path(path).read_text())
+          if not draft['draft'] or draft['tag_name'] != 'v'+version:
+              raise ValueError('Expected a matching unpublished draft')
+          packages = {a['name']:a['digest'] for a in draft['assets'] if a['state']=='uploaded'}
+          source = Path('.github/desktop-updates') / (version + '.json')
+          app.verify_feed(source, draft['tag_name'], packages, 'https://github.com/Fradiqueland/teledisk/releases')
+          PY
+          cp ".github/desktop-updates/$version.json" "$RUNNER_TEMP/updates.json"
+          gh release upload "v$version" "$RUNNER_TEMP/updates.json"

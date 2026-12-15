@@ -163,7 +163,7 @@ internal static partial class Setup {
         } else values[0]=Unknown;
         values[1]=!Original(root,old,CloneFile) ? Unknown : old[CloneFile]=="077d3a5caa9e4292d9b5a425412c45e0816b3eedd576797c7c7397279fcccb2e" ? Targets[1] : (old[CloneFile]==CloneHash || old[CloneFile]=="5f7e8bc76971c6da8714dcbb9a6e5acf98cd937d1a22d40b873691df788785c6") ? "1.76.0":Unknown;
         var js=Original(root,old,"resources/app.asar");
-        var prior=release==Version || release=="1.4.1" ? Targets : new[]{"","","","2.26.22","1.5.4","1.6.52"};
+        var prior=release==Version || release=="1.4.2" || release=="1.4.1" ? Targets : new[]{"","","","2.26.22","1.5.4","1.6.52"};
         for(int i=3;i<values.Length;i++) values[i]=js?prior[i]:Unknown;
         return values;
     }

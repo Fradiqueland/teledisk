@@ -107,6 +107,15 @@ static class SetupChecks {
     }
     [STAThread]
     public static void Main() {
+        var helperDigest = new string('a',64);
+        var previousFiles = Setup.InstalledFiles(new[]{"1.4.2",helperDigest});
+        Check(previousFiles["Uninstall.exe"]==helperDigest,"previous uninstaller");
+        Check(previousFiles["resources/app.asar"]=="eb5e75197b1f1c151e21a0cb5e4c67fc7f57a79909cf04f32a1bf6f4f4d3d5f9","1.4.2 inventory");
+        foreach (var invalid in new[]{new[]{"1.4.2"},new[]{"1.4.2","invalid"},new[]{"9.9.9",helperDigest}}) {
+            bool refused = false;
+            try { Setup.InstalledFiles(invalid); } catch (IOException) { refused=true; }
+            Check(refused,"reject unknown and malformed installations");
+        }
         string root = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         if (!Path.GetFileName(root).StartsWith("td-setup-test-")) throw new IOException("Not in test folder");
         Dependencies(root);

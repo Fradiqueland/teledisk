@@ -47,6 +47,21 @@ def inventory(archive):
     return "".join(value + "  " + name + "\n" for name, value in sorted(entries.items()))
 
 
+def legacy_resources():
+    """Use the embedded inventory names as the single list of supported upgrades."""
+    flags = []
+    versions = set()
+    for path in sorted(HERE.glob("legacy-*.sha256")):
+        version = path.stem.removeprefix("legacy-")
+        if version.count(".") == 1:
+            version += ".0"
+        if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version) or version in versions:
+            raise ValueError(f"Invalid or duplicate inventory: {path.name}")
+        versions.add(version)
+        flags.append(f"/resource:{path},legacy-{version}.sha256")
+    return flags
+
+
 def make_installer(portable, output):
     """Use output's own volume for the final atomic replacement, never the source tree."""
     portable, output = Path(portable).resolve(), Path(output).resolve()
@@ -71,18 +86,7 @@ def make_installer(portable, output):
         subprocess.run(common + ["/out:" + str(setup),
                                  "/resource:" + str(helper) + ",Uninstall.exe",
                                  "/resource:" + str(helper_hash) + ",helper.sha256",
-                                 "/resource:" + str(HERE / "legacy-1.0.sha256") + ",legacy.sha256",
-                                 "/resource:" + str(HERE / "legacy-1.1.sha256") + ",previous.sha256",
-                                 "/resource:" + str(HERE / "legacy-1.2.sha256") + ",v120.sha256",
-                                 "/resource:" + str(HERE / "legacy-1.2.1.sha256") + ",v121.sha256",
-                                 "/resource:" + str(HERE / "legacy-1.2.2.sha256") + ",v122.sha256",
-                                 "/resource:" + str(HERE / "legacy-1.3.0.sha256") + ",v130.sha256",
-                                 "/resource:" + str(HERE / "legacy-1.3.1.sha256") + ",v131.sha256",
-                                 "/resource:" + str(HERE / "legacy-1.3.2.sha256") + ",v132.sha256",
-                                 "/resource:" + str(HERE / "legacy-1.3.3.sha256") + ",v133.sha256",
-                                 "/resource:" + str(HERE / "legacy-1.3.4.sha256") + ",v134.sha256",
-                                 "/resource:" + str(HERE / "legacy-1.4.0.sha256") + ",v140.sha256",
-                                 "/resource:" + str(HERE / "legacy-1.4.1.sha256") + ",v141.sha256",
+                                 *legacy_resources(),
                                  "/resource:" + str(portable) + ",TeleDisk.zip",
                                  str(HERE / "InstallProgress.cs"), str(HERE / "Dependencies.cs"),
                                  str(HERE / "Setup.cs")], check=True)

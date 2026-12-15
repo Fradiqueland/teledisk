@@ -347,7 +347,7 @@ internal static partial class Setup {
             if(Number(current)==null || Number(current)>=Number(Version)) throw new InvalidDataException("Versão inválida.");
             if(!Names.Equals(exe,CheckedPath(target,"TeleDisk.exe"))) throw new IOException();
             var flag=CheckedPath(target,"resources/portable.flag");
-            var old=ReadList("v"+current.Replace(".","")+".sha256");
+            var old=ReleaseFiles(current);
             if(!Original(target,old,"TeleDisk.exe") || !Original(target,old,"resources/app.asar"))
                 throw new InvalidDataException("Instalação não reconhecida.");
             if(portable) {
@@ -401,6 +401,23 @@ internal static partial class Setup {
             } finally {CleanStage(stage);}
         }
     }
+    static Dictionary<string,string> ReleaseFiles(string version) {
+        if (version == Version) return ReadList("files.sha256");
+        string resource = "legacy-" + version + ".sha256";
+        if (!Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains(resource))
+            throw new IOException("Versão instalada não suportada. A instalação anterior foi mantida.");
+        return ReadList(resource);
+    }
+
+    internal static Dictionary<string,string> InstalledFiles(string[] lines) {
+        if (lines.Length == 1 && lines[0] == "1.0.0") return ReleaseFiles(lines[0]);
+        if (lines.Length != 2 || lines[0] == "1.0.0" || !Hex.IsMatch(lines[1]))
+            throw new IOException("Identificação da instalação inválida. A instalação anterior foi mantida.");
+        var files = ReleaseFiles(lines[0]);
+        files.Add("Uninstall.exe", lines[1]);
+        return files;
+    }
+
     static void Install() {
         string marker = CheckedPath(ProgramDir,Marker);
         var old = new Dictionary<string,string>(Names);
@@ -408,10 +425,7 @@ internal static partial class Setup {
         if (Directory.Exists(ProgramDir) && Directory.EnumerateFileSystemEntries(ProgramDir).Any()) {
             if (!File.Exists(marker)) throw new IOException("A pasta de destino não pertence ao TeleDisk.");
             var lines = File.ReadAllLines(marker);
-            if (lines.Length == 1 && lines[0] == "1.0.0") old=ReadList("legacy.sha256");
-            else if (lines.Length == 2 && (lines[0] == Version || lines[0] == "1.1.0" || lines[0] == "1.2.0" || lines[0] == "1.2.1" || lines[0] == "1.2.2" || lines[0] == "1.3.0" || lines[0] == "1.3.1" || lines[0] == "1.3.2" || lines[0] == "1.3.3" || lines[0] == "1.3.4" || lines[0] == "1.4.0" || lines[0] == "1.4.1") && Hex.IsMatch(lines[1])) {
-                old=ReadList(lines[0] == Version ? "files.sha256" : lines[0] == "1.4.1" ? "v141.sha256" : lines[0] == "1.4.0" ? "v140.sha256" : lines[0] == "1.3.4" ? "v134.sha256" : lines[0] == "1.3.3" ? "v133.sha256" : lines[0] == "1.3.2" ? "v132.sha256" : lines[0] == "1.3.1" ? "v131.sha256" : lines[0] == "1.3.0" ? "v130.sha256" : lines[0] == "1.2.2" ? "v122.sha256" : lines[0] == "1.2.1" ? "v121.sha256" : lines[0] == "1.2.0" ? "v120.sha256" : "previous.sha256"); old.Add("Uninstall.exe",lines[1]);
-            } else throw new IOException("Esta instalação tem outra versão. Não foi substituída.");
+            old=InstalledFiles(lines);
             previousVersion=lines[0];
             foreach (string file in old.Keys) CheckedPath(ProgramDir,file);
             old.Add(Marker,HashFile(marker));

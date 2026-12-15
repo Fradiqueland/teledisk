@@ -10,7 +10,7 @@ import zipfile
 
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "build"))
-from installer import inventory, make_installer
+from installer import inventory, make_installer, legacy_resources
 
 
 class InstallerTests(unittest.TestCase):
@@ -32,6 +32,14 @@ class InstallerTests(unittest.TestCase):
         if extra == "folder\\data":
             # Windows ZipFile converts backslashes to forward slashes when authoring.
             self.zip.write_bytes(self.zip.read_bytes().replace(b"folder/data", b"folder\\data"))
+
+    def test_previous_release_has_an_embedded_inventory(self):
+        import json
+        version = json.loads((BASE / "package.json").read_text(encoding="utf-8"))["version"]
+        major, minor, patch = map(int, version.split("."))
+        if patch:
+            expected = f"legacy-{major}.{minor}.{patch - 1}.sha256"
+            self.assertIn(expected, [arg.split(",")[-1] for arg in legacy_resources()])
 
     def test_paths_personal_and_reserved(self):
         for name in ("../other", "resources/../other", "C:/data", "folder\\data", "x:ads", "aux",
@@ -71,7 +79,7 @@ class InstallerTests(unittest.TestCase):
     def test_atomic_exchange_and_cleanup(self):
         csc = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "csc.exe"
         harness = self.tmp / "checks.exe"
-        subprocess.run([str(csc), "/nologo", "/codepage:65001", "/target:exe", "/main:SetupChecks",
+        subprocess.run([str(csc), "/nologo", "/codepage:65001", "/target:exe", "/main:SetupChecks", *legacy_resources(),
                         "/r:System.IO.Compression.dll", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll", "/r:System.Runtime.Serialization.dll",
                         "/out:" + str(harness), str(BASE / "build" / "InstallProgress.cs"), str(BASE / "build" / "Dependencies.cs"), str(BASE / "build" / "Setup.cs"),
                         str(BASE / "tests" / "SetupChecks.cs")], timeout=40, check=True)

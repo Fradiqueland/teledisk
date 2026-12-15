@@ -18,7 +18,7 @@ Open the download link on your phone or scan this QR code from another screen.
 
 <img src="../.github/assets/android.png" width="196" alt="QR code for the Android APK on GitHub">
 
-Install this APK over an official 0.1.x, 0.2.0, 0.3.0, 0.4.0 0.5.x or 0.6.0 build to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
+Install over an official release from 0.1.0 through 0.6.0 to keep your saved session. Only the original preview has a separate app ID. Preview users need to sign in again and should disconnect the preview session before uninstalling it.
 
 ## Check for updates
 
@@ -147,6 +147,7 @@ In **Settings**, choose **Encrypt catalogue and names** and keep the passphrase 
 ## Privacy and limitations
 
 - The app uses Internet and network state access, a data sync foreground service, a temporary CPU wake lock and notifications. WorkManager can reschedule authorized folder checks after a restart. The Android file picker grants access to the documents you select.
+- The installer permission is optional. Only update requests you start can open the system installer. Declining this permission leaves the browser download available. The optional update check uses GitHub and sends no Telegram account data.
 - Saving your Telegram authorization is optional. Android Keystore protects the encryption key. Anyone with access to your unlocked device can use the saved session. Use **Disconnect** to sign out and check active sessions in Telegram under **Settings → Devices**.
 - File encryption is optional for uploads. Catalog and file passphrases stay in memory unless you explicitly save them for [encrypted folder sync](#encrypted-sync-after-restart). An unencrypted catalog exposes file names. A verified download uses temporary private storage, so allow space for the file and its final copy.
 - Android may stop long-running services. Android 15 and later generally allow six hours of background data sync service time per 24 hours, with the budget reset when you bring the app to the foreground. The APK is distributed through GitHub Releases. There is no Play Store release.

@@ -87,7 +87,11 @@ final class TransferEngine extends MutableContextWrapper {
     volatile MainActivity host;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private volatile boolean destroyed;
-    private boolean ready,service;
+    private boolean ready,service,gettingUpdate;
+    private boolean idleForUpdate(){
+        return host!=null && host.visible && !destroyed && token==null && scheduledJob==null &&
+            saving==-1 && selecting==-1 && reads.isEmpty() && !service && preview==null;
+    }
     private String token;
     JSONObject progress;
     CompletableFuture<String> scheduledJob;
@@ -195,6 +199,24 @@ final class TransferEngine extends MutableContextWrapper {
             if(op.equals("unmount")){unmount();reply(id,true,"");return;}
             if(op.equals("link")){ reply(id,browse(Uri.parse(arg)),""); return; }
             if(op.equals("exit")){ if(host!=null)host.moveTaskToBack(true); return; }
+            if(op.equals("installUpdate")){
+                if(gettingUpdate||!idleForUpdate()){reply(id,false,"busy");return;}
+                gettingUpdate=true;
+                updates.execute(()->{
+                    try{
+                        Intent intent=ApkUpdate.prepare(getApplicationContext(),arg);
+                        runOnUiThread(()->{
+                            gettingUpdate=false;
+                            if(!idleForUpdate()){reply(id,false,"busy");return;}
+                            try{host.startActivity(intent);reply(id,true,"");}
+                            catch(RuntimeException e){reply(id,false,"update");}
+                        });
+                    }catch(Exception e){
+                        runOnUiThread(()->{gettingUpdate=false;reply(id,false,"update");});
+                    }
+                });
+                return;
+            }
             if(op.equals("update")){
                 updates.execute(()->{
                     try{reply(id,true,UpdateCheck.fetch());}

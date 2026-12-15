@@ -97,18 +97,54 @@ document.addEventListener('click',e=>{
  e.preventDefault()
  native('link',a.href).catch(()=>notice(T('error')))
 })
-let checking
+let checking,installing=false,updateFound=false
+function channel(){
+ checking??=native('update').then(data=>{
+   const release=JSON.parse(data), version=stableVersion(release)
+   return {version,digest:release.assets.find(a=>a.name==='TeleDisk.apk').digest.slice(7)}
+ }).finally(()=>{checking=null})
+ return checking
+}
+function dailyEnabled(){try{return localStorage.getItem('td-check-updates')==='yes'}catch{return false}}
+async function dailyCheck(){
+ try{
+   if(document.hidden||!dailyEnabled()||Date.now()-Number(localStorage.getItem('td-checked')||0)<86400000)return
+   const info=await channel()
+   localStorage.setItem('td-checked',String(Date.now()))
+   updateFound=newer(info.version,version)
+   $('#quickUpdate')?.classList.toggle('available',updateFound)
+ }catch{}
+}
+document.addEventListener('visibilitychange',dailyCheck)
+async function installUpdate(info){
+ if(installing)return
+ const status=$('#updateStatus'), apply=$('#installUpdate'), check=$('#checkUpdates')
+ if(controller||providerBusy){status.textContent=mobile('retryUpdate');return}
+ installing=true
+ apply.disabled=check.disabled=true
+ status.textContent=mobile('verifyApk')
+ try{
+   await native('installUpdate',JSON.stringify(info))
+   status.textContent=mobile('confirmUpdate')
+ }catch{status.textContent=mobile('retryUpdate')}
+ finally{installing=false;apply.disabled=check.disabled=false}
+}
 async function checkUpdates(){
+ if(installing)return
+ const apply=$('#installUpdate')
+ apply.hidden=true
  const btn=$('#checkUpdates'), status=$('#updateStatus'), link=$('#getUpdate')
  btn.disabled=true
  link.hidden=true
  status.textContent=mobile('checking')
  try{
-   checking??=native('update').finally(()=>{checking=null})
-   const latest=stableVersion(JSON.parse(await checking))
-   if(newer(latest,version)){
-     status.textContent=mobile('available')+' · '+latest+'. '+mobile('install')
-     link.hidden=false
+   const info=await channel()
+   updateFound=newer(info.version,version)
+   $('#quickUpdate')?.classList.toggle('available',updateFound)
+   if(updateFound){
+     status.textContent=mobile('available')+' · '+info.version+'. '+mobile('confirmUpdate')
+     apply.hidden=link.hidden=false
+     apply.onclick=()=>installUpdate(info)
    }else status.textContent=mobile('current')
  }catch{
    status.textContent=mobile('updateError')
@@ -122,12 +158,26 @@ function showAuthor(){
    <small dir="ltr">TeleDisk Android · ${version}</small>
    ${button('checkUpdates',mobile('check'),'refresh')}
    <p role="status" id="updateStatus"></p>
+   <button id="installUpdate" type="button" class="primary" hidden>${mobile('allUpdates')}</button>
    <a id="getUpdate" href="${apkUrl}" hidden>${T('download')} APK ↗</a>
+   <label class="daily"><input type="checkbox" id="dailyUpdates" ${dailyEnabled()?'checked':''}>${mobile('autoUpdates')}</label>
+   <details id="parts"><summary>${mobile('components')}</summary><div dir="ltr"></div></details>
  </div>
  <aside>${creator(lang,{platform:'android'})}</aside>
  <a class="extra" href="https://github.com/Fradiqueland/teledisk/releases">GitHub · ${mobile('releases')} ${ic('external')}</a>
  <div class="center">${button('licenses',mobile('licenses'),'','')}</div>
  `
+ $('#dailyUpdates').onchange=e=>{
+   try{localStorage.setItem('td-check-updates',e.target.checked?'yes':'no')}catch{e.target.checked=false}
+ }
+ $('#parts').ontoggle=async e=>{
+   const box=e.target.lastElementChild
+   if(!e.target.open||box.childElementCount)return
+   try{
+     const items=await (await fetch('components.json')).json()
+     box.innerHTML=Object.entries(items).map(([id,v])=>'<div><span>'+esc(id)+'</span><b>'+esc(v)+'</b></div>').join('')
+   }catch{box.textContent=T('error')}
+ }
  $('#checkUpdates').onclick=checkUpdates
  $('#closeAbout').ariaLabel=T('cancel')
  $('#closeAbout').onclick=()=>about.close()
@@ -157,8 +207,10 @@ function changeLanguage(event){
  if(query){$('#query').value=query;list()}
 }
 function render(){
- $('#top').innerHTML=`<img alt="" src="icon.png"><b>TeleDisk</b>${langs()}${infoButton(lang)}
+ $('#top').innerHTML=`<img alt="" src="icon.png"><b>TeleDisk</b>${button('quickUpdate',mobile('updateApp'),'refresh',updateFound?'soft available':'soft')}${langs()}${infoButton(lang)}
  <button class="by" aria-label="${author()}"><img alt="Antonio Fradique" src="${portrait}"></button>`
+ $('#quickUpdate').ariaLabel=mobile('check')
+ $('#quickUpdate').onclick=()=>{showAuthor();checkUpdates()}
  $('.by').onclick=showAuthor
  $('.td-info').onclick=()=>showConnectionHelp(lang,{android:{
    start:mobile('setup'),keys:mobile('keys'),scan:mobile('scan'),
@@ -707,6 +759,7 @@ window.goBack=()=>{
  else native('exit')
 }
 render()
+dailyCheck()
 setup(scheduledScan).catch(()=>notice(T('error')))
 native('resume').then(value=>{if(value&&!controller&&!active){stored=true;render()}}).catch(()=>{
  stored=true;render();notice(T('restoreError'))

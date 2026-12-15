@@ -1,6 +1,6 @@
 # TeleDisk for Android
 
-**0.6.0** · Android 10 or later · 10 languages
+**0.7.0** · Android 10 or later · 10 languages
 
 Browse the same private Telegram channel as TeleDisk Desktop and Web. The app bundles its interface, Telegram client and catalog code inside the APK. It uses Android System WebView to run them and connects directly to Telegram over secure WebSockets. No TeleDisk Web account or PHP server is required.
 
@@ -18,13 +18,15 @@ Open the download link on your phone or scan this QR code from another screen.
 
 <img src="../.github/assets/android.png" width="196" alt="QR code for the Android APK on GitHub">
 
-Install this APK over an official 0.1.x, 0.2.0, 0.3.0, 0.4.0 or 0.5.x build to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
+Install this APK over an official 0.1.x, 0.2.0, 0.3.0, 0.4.0 0.5.x or 0.6.0 build to keep your saved session. The release installs separately from the earlier test app. Sign in again in the new app. Disconnect the old session before uninstalling the test app.
 
 ## Check for updates
 
-Tap **Antonio Fradique** or his photo, then **Check for updates**. This works before and after signing in. The panel shows your installed version. With a newer stable release, tap **Download APK**, open the download and choose **Update**. Leave the existing app installed. Users on older builds need to install 0.1.2 or later once to get this button.
+Tap the circular arrows in the top bar, before or after signing in. The **About & links** panel also has **Check for updates**. To see the bundled libraries, expand **Included components**. The optional daily check runs when you open or return to the app. A dot on the update button indicates a newer release.
 
-The check contacts GitHub only on request and sends no Telegram account data. It reads the stable Android release and checks that its version and checksum match the published download metadata. An unavailable or inconsistent response shows a retry message. The app never installs updates automatically.
+Choose **Update all** to download the app and its bundled dependencies together. Finish transfers first. TeleDisk checks the stable GitHub release again, verifies the APK's SHA-256 digest, application ID, newer version code and signing certificate, then opens the Android installer for your confirmation. Android may ask you to allow TeleDisk to install apps. If you prefer, use **Download APK** and open the file in your browser's download list. Keep the existing app installed. System WebView updates are managed separately by Android.
+
+**Coming from 0.6.0?** Tap the author photo, check for updates, download the APK and open it. Confirm **Update**. The new in-app installer is available from 0.7.0.
 
 ## Getting started
 
@@ -129,7 +131,7 @@ In **Settings**, choose **Encrypt catalogue and names** and keep the passphrase 
 
 ## Feature comparison
 
-| Task | Android 0.6.0 | Desktop 1.4.3 | Web 1.0.0 beta 14 |
+| Task | Android 0.7.0 | Desktop 1.4.4 | Web 1.0.0 beta 14 |
 | --- | --- | --- | --- |
 | Ten languages, author links and connection help | Yes | Yes | Yes |
 | Telegram phone or QR sign-in and two-step verification | Yes | Yes | Yes, after Web sign-in |
@@ -140,7 +142,7 @@ In **Settings**, choose **Encrypt catalogue and names** and keep the passphrase 
 | Local folder sync | One-way with optional background checks | One-way | One-way in supported browsers while open |
 | Virtual drive | On-demand reads, optional writes and folders | Optional system driver | No |
 | Opening files | Preview supported media and PDFs or download | Download or use a mounted drive | Preview supported media and PDFs or download |
-| App updates | Manual GitHub check | Startup and manual checks | Managed by the site operator |
+| App updates | In-app APK updates and optional daily checks | Startup and manual checks | Managed by the site operator |
 
 ## Privacy and limitations
 
@@ -157,7 +159,7 @@ Use Linux with Node.js 24, JDK 21, Python 3, curl, zip, unzip and the Android SD
 npm ci --prefix TeleDiskWeb --ignore-scripts
 cd TeleDiskAndroid
 ./build.sh
-adb install -r out/TeleDisk-0.6.0.apk
+adb install -r out/TeleDisk-0.7.0.apk
 ```
 
 The build generates a local development signing key in `out/`. Keep it private for updates to your test installation. Builds signed with another key cannot update it. For release signing, set `TD_ANDROID_KEYSTORE` and `TD_ANDROID_PASSWORD_FILE` to paths outside the repository.

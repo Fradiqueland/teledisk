@@ -25,7 +25,9 @@ Select **Update** in the top bar, even before signing in. If a signed release is
 
 A signed desktop package delivers the application, Electron, rclone, Teleproto and all bundled JavaScript libraries together. New upstream versions can appear before a compatible package has been tested and signed. An older Windows driver can be updated from the verified WinFsp installer after unmounting. Windows may ask for permission. Linux FUSE and macOS macFUSE are managed by the operating system.
 
-**Coming from 1.4.3 or earlier?** The previous updater uses a retired endpoint. Download the ZIP once and close TeleDisk. On Windows, run Setup over the existing installation. For portable Windows, extract into a fresh folder and copy your existing `TeleDisk-data` folder next to the executable. Keep the old copy until you have checked the new one. On macOS and Linux, run the installer in the extracted ZIP. It recognizes the 1.4.2 and 1.4.3 releases and keeps a backup beside the app. If it detects an unknown folder or extra files, it stops without replacing them. Future in-app updates need a writable application directory and, on Linux, `/usr/bin/unzip`.
+**Upgrading from 1.4.2 or 1.4.3** — Open **Settings → Updates → Check**, then approve the update to 1.4.4. The legacy service delivers signed packages directly. Version 1.4.4 and later use GitHub for subsequent updates.
+
+**Manual fallback** — If your edition lacks this option, download the ZIP and close TeleDisk. On Windows, run Setup over the existing installation. For portable Windows, extract into a fresh folder and copy your existing `TeleDisk-data` folder next to the executable. Keep the old copy until you have checked the new one. On macOS and Linux, run the installer in the extracted ZIP. It recognizes the 1.4.2 and 1.4.3 releases and keeps a backup beside the app. If it detects an unknown folder or extra files, it stops without replacing them. Future in-app updates need a writable application directory and, on Linux, `/usr/bin/unzip`.
 
 ## First connection
 

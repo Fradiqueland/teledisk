@@ -20,14 +20,18 @@ for(const dep of Object.keys(result.metafile.inputs)){
  if(match)packages.add(match[1])
 }
 const {readdirSync}=await import('node:fs')
-let notices=readFileSync('../TeleDisk/NOTICE.txt','utf8')
+const work=readFileSync('build.gradle','utf8').match(/work-runtime:([0-9.]+)/)[1]
+const inventory={'AndroidX WorkManager':work}
+let notices=readFileSync('../TeleDisk/NOTICE.txt','utf8').replace(/^TeleDisk .*/, 'TeleDisk Android '+version)
 for(const name of packages){
  const dir=modules+'/'+name+'/'
  const pkg=JSON.parse(readFileSync(dir+'package.json'))
+ inventory[name]=pkg.version
  const file=readdirSync(dir).find(f=>/^(license|licence|ofl)(\..+)?$/i.test(f))
  notices+='\n\n'+name+' '+pkg.version+' '+pkg.license+'\n'+(file?readFileSync(dir+file,'utf8'):pkg.homepage||'')
 }
 writeFileSync(out+'/licenses.txt',notices)
+writeFileSync(out+'/components.json',JSON.stringify(inventory))
 mkdirSync(out+'/assets',{recursive:true})
 copyFileSync('../TeleDiskWeb/public_html/assets/antonio-fradique.webp',out+'/assets/antonio-fradique.webp')
 copyFileSync('../TeleDiskWeb/src/creator.css',out+'/creator.css')

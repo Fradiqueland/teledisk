@@ -80,7 +80,16 @@ html[dir=rtl] #up svg,html[dir=rtl] .row svg:last-child{transform:scaleX(-1)}
 .updates{display:grid;gap:8px;margin:0 0 16px;text-align:center}
 .updates button:disabled{opacity:.65}
 #updateStatus:empty{margin-top:-8px}
-#getUpdate{padding:12px;border-radius:14px;background:#075d49;color:white;text-decoration:none}
+#getUpdate{padding:8px;font-size:14px}
+#quickUpdate{font-size:13px;gap:5px;position:relative}
+#quickUpdate.available::after{content:"";position:absolute;inset-block-start:2px;inset-inline-end:1px;width:10px;height:10px;border-radius:50%;background:#ffb13b;border:2px solid white}
+@media(max-width:520px){#quickUpdate{font-size:0;gap:0}#top{gap:4px;padding-inline:8px}#top b{font-size:18px}}
+@media(max-width:345px){#top>img{display:none}}
+.updates .daily{display:flex;align-items:center;text-align:start;gap:9px;font-size:13px;color:#355953;min-height:38px}
+.updates .daily input{width:18px;height:18px;flex-shrink:0;accent-color:#075d49}
+#parts summary{min-height:34px;display:list-item;text-align:start}
+#parts>div{max-height:210px;overflow:auto}
+#parts>div>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #dfece7;font-size:13px;overflow-wrap:anywhere}
 a svg{vertical-align:middle}
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:12px 0}
 .tabs button{display:flex;flex-direction:column;justify-content:flex-start;font-size:12px;padding:10px 3px;gap:6px;border-radius:12px;line-height:1.2}

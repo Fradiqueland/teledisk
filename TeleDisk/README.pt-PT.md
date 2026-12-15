@@ -4,7 +4,9 @@
 
 Carrega em **Atualizar** no topo da aplicação, mesmo antes de iniciares sessão. Se houver um pacote assinado no GitHub, escolhe **Atualizar tudo**. Em Definições → Atualizações → Componentes incluídos podes consultar também as versões das bibliotecas indiretas.
 
-Até à 1.4.3, descarrega o ZIP uma vez e fecha o TeleDisk. No Windows, executa o instalador. Na edição portátil, extrai para uma nova pasta e copia a pasta TeleDisk-data para junto do executável. No Linux e macOS, executa o instalador do ZIP. Este reconhece as versões 1.4.2 e 1.4.3 e guarda uma cópia da instalação anterior. O FUSE e o macFUSE são geridos pelo sistema operativo.
+Na 1.4.2 e na 1.4.3, abre Definições → Atualizações → Verificar e confirma a atualização para a 1.4.4. O serviço anterior fornece o pacote assinado. A partir da 1.4.4, as atualizações vêm do GitHub.
+
+Se a opção estiver indisponível, descarrega o ZIP e fecha o TeleDisk. No Windows, executa o instalador. Na edição portátil, extrai para uma nova pasta e copia a pasta TeleDisk-data para junto do executável. No Linux e macOS, executa o instalador do ZIP. Este reconhece as versões 1.4.2 e 1.4.3 e guarda uma cópia da instalação anterior. O FUSE e o macFUSE são geridos pelo sistema operativo.
 
 ## Atualizações no arranque
 
@@ -14,7 +16,7 @@ Se houver uma versão mais recente, compara os números no aviso. Se a janela es
 
 Ao arrancar, a aplicação avisa quando encontra componentes mais recentes, mesmo que o serviço de pacotes assinados esteja indisponível. O Electron e as bibliotecas integradas são distribuídos em conjunto com o TeleDisk. Se ainda não houver uma edição compatível, o aviso é informativo. O WinFsp é opcional. Se for mais antigo do que o incluído, podes atualizar o controlador verificado após desmontar a unidade. O Windows pode pedir autorização.
 
-Quando existir um pacote assinado mais recente, escolhe «Atualizar tudo». Podes continuar a trabalhar enquanto o TeleDisk descarrega e verifica o pacote em segundo plano. Deixa a aplicação aberta. Após terminar as operações e guardar o catálogo, o programa encerra, aplica a atualização e reinicia. A atualização requer espaço temporário para o pacote e para a sua extração. No Linux é necessário /usr/bin/unzip. Mantém a pasta TeleDisk ou TeleDisk.app intacta e num local com permissão de escrita. Para atualizares uma edição anterior a 1.4.4, instala a nova versão manualmente uma vez.
+Quando existir um pacote assinado mais recente, escolhe «Atualizar tudo». Podes continuar a trabalhar enquanto o TeleDisk descarrega e verifica o pacote em segundo plano. Deixa a aplicação aberta. Após terminar as operações e guardar o catálogo, o programa encerra, aplica a atualização e reinicia. A atualização requer espaço temporário para o pacote e para a sua extração. No Linux é necessário /usr/bin/unzip. Mantém a pasta TeleDisk ou TeleDisk.app intacta e num local com permissão de escrita.
 
 Esta versão substitui o GramJS e a dependência indireta Yaeti pelo Teleproto 1.237.0. As sessões anteriores mantêm o mesmo formato. Atualiza a partir de 1.4.0 ou 1.3.4-r2 com a aplicação encerrada.
 

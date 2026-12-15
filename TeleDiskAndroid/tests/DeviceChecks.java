@@ -35,6 +35,15 @@ public final class DeviceChecks extends Instrumentation {
                 finish(Activity.RESULT_OK,result);
                 return;
             }
+            check(ApkUpdate.trustedRedirect(new java.net.URL("https://release-assets.githubusercontent.com/github-production-release-asset/1/file")));
+            check(!ApkUpdate.trustedRedirect(new java.net.URL("https://release-assets.githubusercontent.com.example.org/github-production-release-asset/1/file")));
+            check(!ApkUpdate.trustedRedirect(new java.net.URL("http://release-assets.githubusercontent.com/github-production-release-asset/1/file")));
+            boolean rejected=false;
+            try{
+                ApkUpdate.validate(context,new File(context.getApplicationInfo().sourceDir),
+                    context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName);
+            }catch(IOException expected){rejected=true;}
+            check(rejected);
             // The test emulator can expose its connection as cellular or Wi-Fi.
             context.getSharedPreferences("settings",0).edit().putString("transfer","{\"wifi\":false}").commit();
             checkDrive();

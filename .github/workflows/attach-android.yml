@@ -1,0 +1,26 @@
+name: Attach verified Android release
+on:
+  push:
+    branches: [publish/android-v0.6.0]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify the signed APK and upload to the draft
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=android-v0.6.0
+          apk=TeleDisk-0.6.0.apk
+          echo "52a574678100acc18e06167f1850f6c6bfd6d240f51b30a7e50f5f740cd938c5  $apk" | sha256sum -c
+          sha256sum -c "$apk.sha256"
+          test "$(gh release view "$tag" --json isDraft,isPrerelease --jq '.isDraft and (.isPrerelease | not)')" = true
+          gh release upload "$tag" "$apk" "$apk.sha256"

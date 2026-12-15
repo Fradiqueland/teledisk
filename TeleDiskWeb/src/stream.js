@@ -10,7 +10,7 @@ try{worker=navigator.serviceWorker}catch{}
 let registration
 export async function registerWorker(){
  if(!worker)throw Error('streamUnavailable')
- registration??=worker.register('./sw.js?v=beta13',{updateViaCache:'none'}).catch(e=>{registration=null;throw e})
+ registration??=worker.register('./sw.js?v=beta14',{updateViaCache:'none'}).catch(e=>{registration=null;throw e})
  return registration
 }
 worker?.addEventListener('message',e=>{

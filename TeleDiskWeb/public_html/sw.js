@@ -20,7 +20,7 @@ self.addEventListener('fetch',e=>{
  const assets=new URL('assets/',self.registration.scope).pathname
  if(e.request.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(assets))return
  if(!/^(?:app\.js|bundle-[A-Z0-9]{8}\.js|(?:creator|style)\.css|(?:latin|latin-ext|cyrillic)\.woff2|mtcute(?:-simd)?\.wasm|icon(?:-192\.png|-512\.png|\.svg)|antonio-fradique\.webp)$/.test(u.pathname.slice(assets.length)))return
- if(u.search&&u.search!=='?v=beta13')return
+ if(u.search&&u.search!=='?v=beta14')return
  e.respondWith((async()=>{
    let cache
    try{cache=await caches.open(staticCache)}catch{}

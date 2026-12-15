@@ -23,5 +23,13 @@ test('offline storage is optional and restricted to public UI assets',async()=>{
  for(const path of ['api.php','assets/report.pdf','assets/app.js?token=abc','assets/private/data'])assert.equal(dispatch(path),undefined)
  for(const policy of ['no-store','PRIVATE','public'])await dispatch('assets/app.js',policy)
  assert.deepEqual(writes,[origin+'/app/assets/app.js'])
+ const tag='?v=beta'+JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version.split('.').at(-1)
+ for(const name of ['public_html/index.php','src/stream.js','public_html/assets/app.js']){
+   const text=readFileSync(new URL('../'+name,import.meta.url),'utf8')
+   const urls=text.match(/[?]v=beta[0-9]+/g)||[]
+   assert.ok(urls.length&&urls.every(v=>v===tag),name)
+ }
+ await dispatch('assets/app.js'+tag)
+ assert.equal(writes.at(-1),origin+'/app/assets/app.js'+tag)
  assert.equal((await dispatch('_td/%ZZ/'+'0'.repeat(36))).status,404)
 })

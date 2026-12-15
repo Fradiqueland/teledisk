@@ -11,8 +11,8 @@ header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
 <title>TeleDisk Web</title><meta name="theme-color" content="#103f35">
 <meta name="description" content="Organise, encrypt and recover files in your own private Telegram channel with TeleDisk Web.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="assets/style.css?v=beta13"><link rel="stylesheet" href="assets/creator.css?v=beta13"></head>
+<link rel="stylesheet" href="assets/style.css?v=beta14"><link rel="stylesheet" href="assets/creator.css?v=beta14"></head>
 <body><div id="app"><div class="loading">TeleDisk …</div></div>
 <dialog id="dialog"></dialog><div id="toast" role="status" aria-live="polite" hidden></div>
 <section id="transfer" hidden><strong></strong><output aria-hidden="true"></output><progress max="1"></progress><button data-act="stop" type="button">×</button></section>
-<noscript>TeleDisk Web requires JavaScript.</noscript><script type="module" src="assets/app.js?v=beta13"></script></body></html>
+<noscript>TeleDisk Web requires JavaScript.</noscript><script type="module" src="assets/app.js?v=beta14"></script></body></html>

@@ -124,7 +124,12 @@ function mesclarMeta(base={},local={},remote={}){
     if(other&&!isDeepStrictEqual(h.nodes,other.nodes))throw Error('Conflito no histórico. Os registos originais foram preservados.');
     if((h.restored||0)>(other?.restored||0))history[id]=h;
   }
-  if(Object.keys(history).length)out.history=history;
+  const removed=new Set([...(base?.purgedTrash||[]),...(remote.purgedTrash||[]),...(local.purgedTrash||[])]);
+  if(removed.size){
+    out.purgedTrash=[...removed].sort();
+    for(const id of removed)if(history[id]?.kind==='trash'&&history[id].restored==null)delete history[id];
+  }
+  if(removed.size||Object.keys(history).length)out.history=history;
   const cb=base.sync?.chats||{},cl=local.sync?.chats||{},cr=remote.sync?.chats||{};
   const chats={};
   for(const key of new Set([...Object.keys(cl),...Object.keys(cr)])){

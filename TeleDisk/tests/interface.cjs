@@ -35,10 +35,10 @@ async function run(){
  if(!fs.existsSync(path.join(base,'files.css')))await page.route('**/files.css',r=>r.fulfill({contentType:'text/css',body:' '}));
  await page.addInitScript(()=>{
    const state=window.demo={
-    user:{name:'António'},status:'desconectado',version:'1.4.2',hasApi:false,platform:'win32',profiles:[{id:'a',name:'A'}],active:'a',lang:'pt',freeLetters:['T','U'],letter:'T',mounted:null,winfsp:true,
+    user:{name:'António'},status:'desconectado',version:'1.4.3',hasApi:false,platform:'win32',profiles:[{id:'a',name:'A'}],active:'a',lang:'pt',freeLetters:['T','U'],letter:'T',mounted:null,winfsp:true,
     options:{economy:false,autoMount:false,miniaturas:true,autoStart:false,up:0,down:0,autoUpdate:false,folderChannels:false,encrypt:false},
     locked:true,updateReady:true,locals:[],stats:{bytes:31637382867,files:202,dirs:16},backupAt:Date.now(),
-    activity:[{name:'Projetos.zip',type:'enviando',done:1000000,total:3000000,id:'task-1'}],log:['ok'],history:[{id:'a',path:'/filme.mp4',kind:'trash',time:Date.now()},{id:'b',path:'/filme_outra.mp4',kind:'version',time:Date.now()}],sync:{auto:true,marcadas:0}
+    activity:[{name:'Projetos.zip',type:'enviando',done:1000000,total:3000000,id:'task-1'}],log:['ok'],history:[...['x','y','z'].map(id=>({id,path:'/old-'+id,kind:'trash',time:Date.now()})),{id:'a',path:'/filme.mp4',kind:'trash',time:Date.now()},{id:'b',path:'/filme_outra.mp4',kind:'version',time:Date.now()}],sync:{auto:true,marcadas:0}
    };
    window.calls=[];window.fail={};window.accept=true;window.confirm=()=>window.accept;
    window.emit=()=>window.update(structuredClone(state));
@@ -67,6 +67,7 @@ async function run(){
        case 'sync':state.sync.ultimo=Date.now();break;
        case 'autoSync':state.sync.auto=x;break;
        case 'transfer':if(x.cmd==='cancel')state.activity=[];else state.activity[0].paused=x.cmd==='pause';break;
+       case 'purgeTrash':state.history=state.history.filter(i=>!x.includes(i.id));break;
        case 'restore':value=state.history.find(i=>i.id===x).path;state.history=state.history.filter(i=>i.id!==x);break;
        case 'accounts':{
          const id=x??'b';if(!x)state.profiles.push({id,name:'B'});state.active=id;state.status=x?'conectado':'desconectado';break
@@ -142,7 +143,7 @@ async function run(){
    await patch({updateProgress:{label:'A aguardar',pct:null}});
    eq(await $('#upgrade progress').getAttribute('value'),null,'waiting');
    await patch({updateProgress:null});expect(await $('#upgrade').isHidden(),'update cleared');
-   await shot('home');await noScroll('home');expect((await $('#side').innerText()).includes('1.4.2'),'version');
+   await shot('home');await noScroll('home');expect((await $('#side').innerText()).includes('1.4.3'),'version');
    await click('browse');await visible('[data-action=file-only]');await click('file-only');eq(await count('file-only'),0,'manager owns its actions');
    await click('nav-home');await patch({freeLetters:[],backupError:'test backup',mountError:'test mount',dirty:true});
    expect(await button('mount').isDisabled(),'drive letter unavailable');
@@ -163,6 +164,10 @@ async function run(){
    await field('chatSearch','');expect(await $('#c0').isChecked(),'preserve pending checks');expect(!await $('#c1').isChecked(),'preserve hidden changes');
    await click('sync');eq((await arg('sync')).map(c=>c.on),[true,false,false],'sync payload');await shot('sync');
    await click('nav-history');await field('historySearch','none');eq(await button('restore-a').count(),0,'history filter');await field('historySearch','');
+   await field('historySearch','old-');await click('pickAll');eq(await $('input[data-trash]:checked').count(),3,'all matches');
+   await $('input[data-trash="z"]').uncheck();await page.evaluate(()=>window.accept=false);await click('purgeTrash');
+   eq(await count('purgeTrash'),0,'cancel purge');await page.evaluate(()=>window.accept=true);await click('purgeTrash');
+   eq(await $('input[data-trash]').count(),1,'only selected deleted');await field('historySearch','');
    await click('restore-a');await click('version');await click('restore-b');eq(await count('restore'),2,'restores');await click('trash');
    await click('nav-settings');await shot('settings');
    const beforeSettings=await count('options');

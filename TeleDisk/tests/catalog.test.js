@@ -315,3 +315,26 @@ test('uma legenda antiga com um ficheiro no caminho é importada sem bloquear a 
   assert.equal(i.get('/P/sub (2)/ano/b.pdf').parts[0].msgId,5);
   validate(i.toJSON());
 });
+
+test('trash selection is atomic, preserves versions and survives offline merges',()=>{
+  const i=create();
+  file(i,'/keep');file(i,'/keep',2);
+  for(const name of ['/a','/b','/c']){file(i,name);i.remove(name)}
+  const [v,a,b,c]=Object.keys(i.meta.history),base=snap(i);
+  for(const ids of [[a,v],[a,'gone'],[b,b],[],null]){
+    assert.throws(()=>i.purgeTrash(ids));
+    assert.deepEqual(i.meta,base.meta);
+  }
+  const offline=create(base);
+  offline.restore(c);
+  assert.throws(()=>offline.purgeTrash([a,c]));
+  assert.equal(i.purgeTrash([a,b]),2);
+  for(const [left,right] of [[i,offline],[offline,i]]){
+    const result=create(mesclarIndices(base,snap(left),snap(right)).json);
+    assert.deepEqual(Object.keys(result.meta.history).sort(),[v,c].sort());
+    assert.equal(result.get('/keep').parts[0].msgId,2);
+    assert.ok(result.get('/c'));
+    assert.throws(()=>result.restore(a));
+    assert.throws(()=>validate({...base,meta:{purgedTrash:['__proto__']}}));
+  }
+});

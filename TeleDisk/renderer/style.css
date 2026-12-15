@@ -84,3 +84,5 @@ button{white-space:normal;max-width:100%}
 
 #upgrade:not([hidden]){display:flex;align-items:center;gap:14px;justify-content:space-between;margin:10px 24px;padding:12px 16px;border-radius:12px;background:#103f35;color:#fff;font-size:14px;font-weight:600}
 #upgrade progress{width:min(38%,230px);height:10px;accent-color:#b4ed96}
+
+#timeline input[data-trash]{width:20px;height:20px;accent-color:var(--purple)}

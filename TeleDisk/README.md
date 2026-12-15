@@ -1,6 +1,8 @@
-# TeleDisk Desktop 1.4.2
+# TeleDisk Desktop 1.4.3
 
 [Download for your platform](https://github.com/Fradiqueland/teledisk/releases/tag/desktop-latest) · [PDF tutorial (ZIP)](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-PDF-Tutorial.zip) · [Português](README.pt-PT.md) · [Web client](../TeleDiskWeb/README.md)
+
+In **History → Trash**, select entries or filter by name and choose **Select all**. **Delete selected** permanently removes those entries from the catalog after confirmation. Original Telegram messages and version history are kept.
 
 Use **Files** to manage your Telegram catalog without installing a drive driver. Mounting is optional.
 

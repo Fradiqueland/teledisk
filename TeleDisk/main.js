@@ -264,6 +264,9 @@ async function run(k,x){
  case 'list':return e.listarConversas();
  case 'sync':await e.salvarSync({conversas:x});return e.sincronizar();
  case 'autoSync':return e.salvarSync({auto:!!x});
+ case 'purgeTrash':{
+  const count=e.index.commit(()=>e.index.purgeTrash(x));
+  e.backupNow().catch(err=>e.log(err.message));return count}
  case 'restore':{
   const p=e.index.commit(()=>e.index.restore(x));
   e.backupNow().catch(err=>e.log(err.message));return p}

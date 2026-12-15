@@ -29,7 +29,7 @@ class DesktopInstallTests(unittest.TestCase):
                 item.create_system=3
                 item.external_attr=(stat.S_IFLNK|0o777)<<16
                 z.writestr(item,exe)
-        append_installer(zfile,mac,'1.4.2')
+        append_installer(zfile,mac,'1.4.3')
         with zipfile.ZipFile(zfile) as z:
             inventory=app+('/Contents/Resources/td-files.json' if mac else '/resources/td-files.json')
             record=root/inventory

@@ -1,4 +1,4 @@
-# TeleDisk 1.4.2 · versão de avaliação
+# TeleDisk 1.4.3 · versão de avaliação
 
 ## Atualizações no arranque
 
@@ -8,7 +8,7 @@ Se houver uma versão mais recente, compara os números no aviso. Se a janela es
 
 Ao arrancar, a aplicação avisa quando encontra componentes mais recentes, mesmo que o serviço de pacotes assinados esteja indisponível. O Electron e as bibliotecas integradas são distribuídos em conjunto com o TeleDisk. Se ainda não houver uma edição compatível, o aviso é informativo. O WinFsp é opcional. Se for mais antigo do que o incluído, podes atualizar o controlador verificado após desmontar a unidade. O Windows pode pedir autorização.
 
-Quando existir um pacote assinado mais recente, clica uma vez em «Atualizar». Podes continuar a trabalhar enquanto o TeleDisk descarrega e verifica o pacote em segundo plano. Deixa a aplicação aberta. Após terminar as operações e guardar o catálogo, o programa encerra, aplica a atualização e reinicia. A atualização requer espaço temporário para o pacote e para a sua extração. No Linux é necessário /usr/bin/unzip. Mantém a pasta TeleDisk ou TeleDisk.app intacta e num local com permissão de escrita. Para atualizares uma edição anterior a 1.4.2, instala a nova versão manualmente uma vez.
+Quando existir um pacote assinado mais recente, clica uma vez em «Atualizar». Podes continuar a trabalhar enquanto o TeleDisk descarrega e verifica o pacote em segundo plano. Deixa a aplicação aberta. Após terminar as operações e guardar o catálogo, o programa encerra, aplica a atualização e reinicia. A atualização requer espaço temporário para o pacote e para a sua extração. No Linux é necessário /usr/bin/unzip. Mantém a pasta TeleDisk ou TeleDisk.app intacta e num local com permissão de escrita. Para atualizares uma edição anterior a 1.4.3, instala a nova versão manualmente uma vez.
 
 Esta versão substitui o GramJS e a dependência indireta Yaeti pelo Teleproto 1.236.0. As sessões anteriores mantêm o mesmo formato. Atualiza a partir de 1.4.0 ou 1.3.4-r2 com a aplicação encerrada.
 

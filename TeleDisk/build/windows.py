@@ -39,7 +39,7 @@ inputs = {
     vendor / 'winfsp.msi': '36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19',
     vendor / 'LICENSE-winfsp.txt': '68ae2fa9d8e6110ebdc9a236beecf118e279f8a26530daf09c9e682c231f7879',
 }
-if (version != '1.4.2' or pkg['devDependencies']['electron'] != '45.7.0' or
+if (version != '1.4.3' or pkg['devDependencies']['electron'] != '45.7.0' or
         pkg['dependencies'] != {'big-integer':'1.6.52','qrcode':'1.5.4','teleproto':'1.236.0'}):
     raise ValueError("Confirma as versões do compilador e os hashes de distribuição.")
 setup_code = (base/'build'/'Dependencies.cs').read_text('utf-8')

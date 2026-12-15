@@ -14,11 +14,11 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("TeleDisk Setup")]
 [assembly: AssemblyProduct("TeleDisk")]
-[assembly: AssemblyVersion("1.4.2.0")]
-[assembly: AssemblyFileVersion("1.4.2.0")]
+[assembly: AssemblyVersion("1.4.3.0")]
+[assembly: AssemblyFileVersion("1.4.3.0")]
 
 internal static partial class Setup {
-    const string Version = "1.4.2";
+    const string Version = "1.4.3";
     const string Marker = ".teledisk-1";
     const string RegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TeleDisk";
     static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

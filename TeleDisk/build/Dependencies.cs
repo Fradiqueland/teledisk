@@ -71,7 +71,7 @@ internal static partial class Setup {
                 req.RequestUri.Host.EndsWith("."+x,StringComparison.OrdinalIgnoreCase))) req.Proxy=null;
             else if(Uri.TryCreate(Environment.GetEnvironmentVariable("HTTPS_PROXY"),UriKind.Absolute,out proxy)
                 && proxy.Scheme=="http" && proxy.UserInfo.Length==0) req.Proxy=new WebProxy(proxy);
-            req.UserAgent="TeleDisk-Setup/1.4.2"; req.Accept="application/json";
+            req.UserAgent="TeleDisk-Setup/1.4.3"; req.Accept="application/json";
             req.Timeout=15000; req.ReadWriteTimeout=10000; req.AllowAutoRedirect=false;
             req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
             req.ServicePoint.ConnectionLimit=6;

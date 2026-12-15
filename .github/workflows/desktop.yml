@@ -1,4 +1,4 @@
-name: TeleDisk Desktop 1.4.2
+name: TeleDisk Desktop 1.4.3
 on:
   workflow_dispatch:
   push:
@@ -81,5 +81,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          test "$(gh release view v1.4.2 --json isDraft --jq .isDraft)" = true
-          gh release upload v1.4.2 *.zip *.exe SHA256SUMS.txt
+          test "$(gh release view v1.4.3 --json isDraft --jq .isDraft)" = true
+          gh release upload v1.4.3 *.zip *.exe SHA256SUMS.txt

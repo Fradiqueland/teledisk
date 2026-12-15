@@ -7,6 +7,10 @@ const pending=new Set();
 let s,lang='en',page='home',view='',chats=[],qr=false,group='trash';
 const directText={"ramOnly": ["Direct transfers · no file cache on disk", "Transferências diretas · sem cache de ficheiros no disco", "Transferencias directas · sin caché de archivos en disco", "Transferts directs · aucun cache de fichiers sur disque", "सीधा ट्रांसफ़र · डिस्क पर फ़ाइल कैश नहीं", "نقل مباشر دون تخزين الملفات مؤقتًا على القرص", "直接传输 · 不在磁盘缓存文件", "সরাসরি স্থানান্তর · ডিস্কে ফাইল ক্যাশ নেই", "Прямая передача без кеша файлов на диске", "Transfer langsung tanpa cache berkas di disk"], "directHelp": ["0 MiB/s = unlimited. Copy files sequentially. For editing, download a copy and upload it again.", "0 MiB/s = sem limite. Copia os ficheiros sequencialmente. Para editar, descarrega uma cópia e volta a enviá-la.", "0 MiB/s = sin límite. Copia en secuencia. Para editar, descarga y vuelve a subir el archivo.", "0 MiB/s = illimité. Copiez en séquence. Pour modifier, téléchargez puis renvoyez le fichier.", "0 MiB/s = असीमित। क्रम से कॉपी करें। संपादन के लिए डाउनलोड करके फिर भेजें।", "٠ يعني بلا حد. انسخ بالتسلسل. للتعديل نزّل نسخة ثم أعد رفعها.", "0 MiB/s 表示不限速。请顺序复制。编辑前请下载，完成后重新上传。", "0 MiB/s = সীমাহীন। ক্রমানুসারে কপি করুন। সম্পাদনার জন্য ডাউনলোড করে আবার পাঠান।", "0 МиБ/с — без лимита. Копируйте последовательно. Для правки скачайте и загрузите заново.", "0 MiB/dtk = tanpa batas. Salin berurutan. Untuk mengedit, unduh dan unggah kembali."], "economy": ["Low memory mode", "Poupar memória", "Ahorrar memoria", "Économiser la mémoire", "कम मेमोरी मोड", "توفير الذاكرة", "低内存模式", "মেমরি সাশ্রয়", "Экономия памяти", "Hemat memori"], "freeDisk": ["Free space", "Espaço livre", "Espacio libre", "Espace libre", "खाली जगह", "المساحة المتاحة", "可用空间", "খালি স্থান", "Свободно", "Ruang kosong"], "oldCache": ["Previous cache", "Cache anterior", "Caché anterior", "Ancien cache", "पुराना कैश", "ذاكرة مؤقتة سابقة", "旧缓存", "পুরোনো ক্যাশ", "Старый кеш", "Cache lama"], "pendingTx": ["Pending uploads", "Envios pendentes", "Envíos pendientes", "Envois en attente", "लंबित अपलोड", "عمليات رفع معلقة", "待上传", "অপেক্ষমাণ আপলোড", "Ожидают отправки", "Unggahan tertunda"], "confirmedTx": ["Confirmed by Telegram", "Confirmado pelo Telegram", "Confirmado por Telegram", "Confirmé par Telegram", "Telegram द्वारा पुष्टि", "أكده تيليجرام", "Telegram 已确认", "Telegram নিশ্চিত করেছে", "Подтверждено Telegram", "Dikonfirmasi Telegram"], "eta": ["Remaining", "Tempo restante", "Tiempo restante", "Temps restant", "शेष", "المتبقي", "剩余时间", "বাকি সময়", "Осталось", "Tersisa"], "tmp": ["Temporary files", "Temporários", "Temporales", "Fichiers temporaires", "अस्थायी फ़ाइलें", "ملفات مؤقتة", "临时文件", "অস্থায়ী ফাইল", "Временные файлы", "Berkas sementara"], "cleanSafe": ["Clear verified cache", "Limpar cache verificada", "Limpiar caché verificada", "Vider le cache vérifié", "सत्यापित कैश हटाएँ", "مسح التخزين المؤقت المتحقق منه", "清理已验证的缓存", "যাচাইকৃত ক্যাশ মুছুন", "Очистить проверенный кеш", "Bersihkan cache terverifikasi"], "retryTx": ["Resume from originals", "Retomar dos originais", "Reanudar desde originales", "Reprendre depuis les originaux", "मूल से फिर शुरू करें", "استئناف من الأصل", "从源文件继续", "মূল ফাইল থেকে চালান", "Продолжить из исходников", "Lanjutkan dari berkas asli"], "forgetTx": ["Forget pending transfers?", "Esquecer transferências pendentes?", "¿Olvidar transferencias pendientes?", "Oublier les transferts en attente ?", "लंबित ट्रांसफ़र भूलें?", "نسيان عمليات النقل المعلقة؟", "忘记待处理传输？", "অপেক্ষমাণ স্থানান্তর ভুলে যাবেন?", "Забыть ожидающие передачи?", "Lupakan transfer tertunda?"], "protectIndex": ["Encrypt catalogue and names", "Cifrar índice e nomes", "Cifrar índice y nombres", "Chiffrer le catalogue et les noms", "सूची और नाम एन्क्रिप्ट करें", "تشفير الفهرس والأسماء", "加密索引和名称", "সূচি ও নাম এনক্রিপ্ট করুন", "Зашифровать каталог и имена", "Enkripsi indeks dan nama"], "vaultNote": ["Use only updated clients. Keep this passphrase. Older messages stay unchanged. File content has its own encryption setting.", "Usa apenas versões atualizadas. Guarda esta frase. As mensagens antigas mantêm-se. A cifragem do conteúdo é uma opção separada.", "Usa versiones actualizadas. Guarda la frase. Los mensajes anteriores se conservan. El contenido se cifra por separado.", "Utilisez les versions à jour. Gardez la phrase. Les anciens messages restent inchangés. Chiffrez le contenu séparément.", "नए संस्करण ही उपयोग करें। पासफ़्रेज़ रखें। पुराने संदेश नहीं बदलेंगे। सामग्री का एन्क्रिप्शन अलग है।", "استخدم الإصدارات المحدثة واحفظ العبارة. تبقى الرسائل القديمة. تشفير المحتوى منفصل.", "仅使用新版本。请保存口令。旧消息不变，文件内容需单独加密。", "হালনাগাদ সংস্করণ ব্যবহার করুন। বাক্যাংশ রাখুন। পুরোনো বার্তা অপরিবর্তিত। বিষয়বস্তুর এনক্রিপশন আলাদা।", "Используйте новые версии. Сохраните фразу. Старые сообщения не меняются. Содержимое шифруется отдельно.", "Gunakan versi terbaru. Simpan frasa sandi. Pesan lama tetap ada. Enkripsi isi diatur terpisah."], "unlockCatalog": ["Unlock catalogue", "Desbloquear índice", "Desbloquear índice", "Déverrouiller le catalogue", "सूची अनलॉक करें", "فتح الفهرس", "解锁索引", "সূচি খুলুন", "Открыть каталог", "Buka indeks"], "exportIndex": ["Export catalogue", "Exportar índice", "Exportar índice", "Exporter le catalogue", "सूची निर्यात करें", "تصدير الفهرس", "导出索引", "সূচি রপ্তানি", "Экспорт каталога", "Ekspor indeks"], "importIndex": ["Recover in a new folder", "Recuperar numa nova pasta", "Recuperar en otra carpeta", "Récupérer dans un nouveau dossier", "नए फ़ोल्डर में पुनर्प्राप्त करें", "استعادة في مجلد جديد", "恢复到新文件夹", "নতুন ফোল্ডারে পুনরুদ্ধার", "Восстановить в новую папку", "Pulihkan di folder baru"], "mountDriver": ["Files works without installation. Mounting a drive requires WinFsp.", "O gestor de ficheiros funciona sem instalação. Montar a unidade requer o WinFsp.", "Archivos funciona sin instalación. Montar requiere WinFsp.", "Fichiers fonctionne sans installation. Le montage exige WinFsp.", "फ़ाइलों के लिए इंस्टॉलेशन नहीं चाहिए। ड्राइव हेतु WinFsp चाहिए।", "الملفات تعمل دون تثبيت. يتطلب تحميل القرص WinFsp.", "文件管理无需安装。挂载需要 WinFsp。", "ফাইল ব্যবহার করতে ইনস্টল লাগে না। মাউন্টে WinFsp লাগে।", "Файлы доступны без установки. Для диска нужен WinFsp.", "Berkas dapat digunakan tanpa instalasi. Memasang drive memerlukan WinFsp."]};
 Object.assign(directText,{
+ pickAll:["Select all", "Selecionar tudo", "Seleccionar todo", "Tout sélectionner", "सभी चुनें", "تحديد الكل", "全选", "সব নির্বাচন করুন", "Выбрать всё", "Pilih semua"],
+ pickNone:["Clear selection", "Limpar seleção", "Borrar selección", "Tout désélectionner", "चयन हटाएँ", "إلغاء التحديد", "取消全选", "নির্বাচন বাতিল করুন", "Снять выделение", "Batalkan pilihan"],
+ purgeTrash:["Delete selected", "Eliminar seleção", "Eliminar selección", "Supprimer la sélection", "चयनित हटाएँ", "حذف المحدد", "删除所选项", "নির্বাচিতগুলি মুছুন", "Удалить выбранное", "Hapus pilihan"],
+ purgeWarn:["Permanently delete these items from TeleDisk? This cannot be undone. Original Telegram messages will be kept.", "Eliminar definitivamente estes itens do TeleDisk? Esta ação é irreversível. As mensagens originais do Telegram serão mantidas.", "¿Eliminar estos elementos de TeleDisk para siempre? No se puede deshacer. Se conservarán los mensajes originales de Telegram.", "Supprimer définitivement ces éléments de TeleDisk ? Cette action est irréversible. Les messages Telegram originaux seront conservés.", "इन आइटम को TeleDisk से स्थायी रूप से हटाएँ? यह बदलाव वापस नहीं लिया जा सकता। मूल Telegram संदेश सुरक्षित रहेंगे।", "هل تريد حذف هذه العناصر نهائيًا من TeleDisk؟ لا يمكن التراجع عن ذلك. ستبقى رسائل Telegram الأصلية.", "要从 TeleDisk 永久删除这些项目吗？此操作无法撤销。原始 Telegram 消息将保留。", "TeleDisk থেকে এই আইটেমগুলি স্থায়ীভাবে মুছবেন? এটি ফেরানো যাবে না। মূল Telegram বার্তাগুলি থাকবে।", "Удалить эти элементы из TeleDisk навсегда? Это действие необратимо. Исходные сообщения Telegram сохранятся.", "Hapus item ini secara permanen dari TeleDisk? Tindakan ini tidak dapat dibatalkan. Pesan Telegram asli tetap tersimpan."],
  checkStartup:["Check components at startup and daily","Verificar componentes ao iniciar e diariamente","Comprobar componentes al iniciar y a diario","Vérifier les composants au démarrage et chaque jour","आरंभ होने पर और रोज़ घटक जाँचें","تحقق من المكونات عند بدء التشغيل ويوميًا","启动时及每天检查组件","চালুর সময় এবং প্রতিদিন উপাদান যাচাই করুন","Проверять компоненты при запуске и ежедневно","Periksa komponen saat mulai dan setiap hari"],
  checkNote:["Checks npm and GitHub. Downloads require your approval.","Consulta o npm e o GitHub. Só descarrega com a tua autorização.","Consulta npm y GitHub. Solo descarga con tu permiso.","Vérifie npm et GitHub. Chaque téléchargement nécessite votre accord.","npm और GitHub की जाँच होती है। डाउनलोड के लिए अनुमति ज़रूरी है।","يتحقق من npm وGitHub. يتطلب التنزيل موافقتك.","查询 npm 和 GitHub。经你同意后才会下载。","npm ও GitHub যাচাই করে। ডাউনলোড করতে আপনার অনুমতি প্রয়োজন।","Проверяет npm и GitHub. Загрузка только с вашего согласия.","Memeriksa npm dan GitHub. Unduhan memerlukan persetujuan Anda."],
  startApproval:['Approve TeleDisk in System Settings → General → Login Items.','Autoriza o TeleDisk em Definições do Sistema → Geral → Itens de início de sessão.','Autoriza TeleDisk en Ajustes del Sistema → General → Ítems de inicio.','Autorisez TeleDisk dans Réglages Système → Général → Ouverture.','सिस्टम सेटिंग्स → सामान्य → लॉगिन आइटम में TeleDisk को अनुमति दें।','اسمح بتشغيل TeleDisk في إعدادات النظام ← عام ← عناصر الدخول.','在系统设置 → 通用 → 登录项中允许 TeleDisk。','সিস্টেম সেটিংস → সাধারণ → লগইন আইটেমে TeleDisk অনুমোদন করুন।','Разрешите TeleDisk в системных настройках → Основные → Объекты входа.','Izinkan TeleDisk di Pengaturan Sistem → Umum → Item Masuk.'],
@@ -117,10 +121,15 @@ function historyPage(){
  const t=tx;
  return '<section><div class="actions">'+btn('trash',t('Reciclagem','Trash','Papelera'),'trash',group==='trash'?'primary':'')+btn('version',t('Versões anteriores','Version history','Versiones anteriores'),'history',group==='version'?'primary':'')+'</div><p>'+t('Ao restaurar, se o nome já existir, será criada uma cópia.','Restoring creates a copy if a file with the same name exists.','Al restaurar, se creará una copia si el nombre ya existe.')+'</p>'+input('historySearch',t('Filtrar por nome ou pasta','Filter by name or folder','Filtrar por nombre o carpeta'),'search',historyFilter)+'<div id="timeline"></div></section>';
 }
+const pickedTrash=new Set();
 function renderHistory(){
  const t=tx;
  const filtered=s.history.filter(h=>h.kind===group&&h.path.toLocaleLowerCase().includes(historyFilter.toLocaleLowerCase()));
- replace('timeline',filtered.map(h=>'<div class="row"><div><b>'+esc(h.path)+'</b><small>'+stamp(h.time)+'</small></div>'+btn('restore-'+h.id,t('Restaurar','Restore','Restaurar'),'history')+'</div>').join('')||'<div class="empty">'+icon('history')+(historyFilter?t('Sem resultados','No results','Sin resultados'):t('Sem elementos para recuperar','No items to recover','Sin elementos para recuperar'))+'</div>');
+ const trash=group==='trash',visible=new Set(filtered.map(h=>h.id));
+ for(const id of pickedTrash)if(!trash||!visible.has(id))pickedTrash.delete(id);
+ const controls=trash&&filtered.length?'<div class="actions">'+btn('pickAll',dt(pickedTrash.size===filtered.length?'pickNone':'pickAll'))+
+   (pickedTrash.size?btn('purgeTrash',dt('purgeTrash')+' ('+pickedTrash.size+')','trash','danger'):'')+'</div>':'';
+ replace('timeline',controls+filtered.map(h=>'<div class="row">'+(trash?'<input type="checkbox" data-trash="'+esc(h.id)+'" aria-label="'+esc(h.path)+'"'+(pickedTrash.has(h.id)?' checked':'')+'>':'')+'<div><b>'+esc(h.path)+'</b><small>'+stamp(h.time)+'</small></div>'+btn('restore-'+h.id,t('Restaurar','Restore','Restaurar'),'history')+'</div>').join('')||'<div class="empty">'+icon('history')+(historyFilter?t('Sem resultados','No results','Sin resultados'):t('Sem elementos para recuperar','No items to recover','Sin elementos para recuperar'))+'</div>');
 }
 function renderHome(){
  const t=tx;
@@ -158,7 +167,7 @@ function render(state,force=false){
  }
  const t=tx;
  if(s&&state.active!==s.active){
-   activeEpoch++;chats=[];qr=false;editAPI=false;page='home';group='trash';loginNumber=loginPath=filter=historyFilter='';listLoaded=formChanged=false;force=true;pending.clear();$('toast').hidden=true;
+   pickedTrash.clear();activeEpoch++;chats=[];qr=false;editAPI=false;page='home';group='trash';loginNumber=loginPath=filter=historyFilter='';listLoaded=formChanged=false;force=true;pending.clear();$('toast').hidden=true;
  }
  s=state;lang=Object.hasOwn(DiskLocale.names,s.lang)?s.lang:'en';document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.lang=lang==='pt'?'pt-PT':lang;
  const on=connected();
@@ -251,9 +260,9 @@ async function act(k){
  if(k==='browse')k='nav-files';
  if(k.startsWith('nav-')){
    const dest=k.slice(4);if(dest===page||!Object.hasOwn(nav(),dest)||!discard())return;
-   page=dest;render(s,true);window.scrollTo(0,0);document.querySelector('nav button.selected')?.focus({preventScroll:true});return
+   pickedTrash.clear();page=dest;render(s,true);window.scrollTo(0,0);document.querySelector('nav button.selected')?.focus({preventScroll:true});return
  }
- if(k==='version'||k==='trash'){group=k;render(s,true);actionButton(k)?.focus();return}
+ if(k==='version'||k==='trash'){pickedTrash.clear();group=k;render(s,true);actionButton(k)?.focus();return}
  if(k==='new'){if(discard())await call('accounts',null);return}
  if(k==='editAPI'||k==='endAPI'){if($('phone'))loginNumber=$('phone').value;editAPI=k==='editAPI';render(s,true);return}
  if(k==='unlockCatalog'){const pass=$('unlockCatalog').value;$('unlockCatalog').value='';await call(k,pass);return refresh(true)}
@@ -323,6 +332,16 @@ async function act(k){
    const [,cmd,id]=/^task-(pause|resume|cancel)-(.+)$/.exec(k)||[];
    if(id)await call('transfer',{cmd,id});return
  }
+ if(k==='pickAll'){
+   const boxes=$('timeline').querySelectorAll('input[data-trash]'),all=boxes.length===pickedTrash.size;
+   pickedTrash.clear();if(!all)for(const box of boxes)pickedTrash.add(box.dataset.trash);
+   return renderHistory()
+ }
+ if(k==='purgeTrash'){
+   const ids=[...pickedTrash];
+   if(!ids.length||!confirm(dt('purgeWarn')+' ('+ids.length+')'))return;
+   await call('purgeTrash',ids);pickedTrash.clear();return refresh()
+ }
  if(k.startsWith('restore-')){const target=await call('restore',k.slice(8));toast('✓ '+target);return refresh()}
  if(k.startsWith('remove-')){await call('removeFolder',k.slice(7));return refresh()}
  if(k==='logout'&&!confirm(t('Terminar a sessão desta conta?','Sign out of this account?','¿Cerrar esta sesión?')))return;
@@ -364,9 +383,14 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('input',({target:x})=>{
  if(page==='settings'&&$('content').contains(x))formChanged=true;
  if(x.id==='chatSearch'){filter=x.value;renderChats()}
- if(x.id==='historySearch'){historyFilter=x.value;renderHistory()}
+ if(x.id==='historySearch'){pickedTrash.clear();historyFilter=x.value;renderHistory()}
 });
 document.addEventListener('change',async({target:x})=>{
+ if(x.matches('input[data-trash]')){
+   const id=x.dataset.trash;
+   if(x.checked)pickedTrash.add(id);else pickedTrash.delete(id);
+   renderHistory();$('timeline').querySelector('input[data-trash="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});return
+ }
  if(x.id==='loginStart'){
    x.disabled=true;
    try{await call('options',{autoStart:x.checked});await refresh()}

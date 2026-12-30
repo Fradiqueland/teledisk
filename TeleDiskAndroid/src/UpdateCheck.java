@@ -10,7 +10,7 @@ final class UpdateCheck {
     private static final String ENDPOINT =
         "https://api.github.com/repos/Fradiqueland/teledisk/releases/tags/android-latest";
 
-    // This is a user-initiated metadata check. No Telegram credentials or device data.
+    // Manual or opt-in daily metadata check. No Telegram credentials or device data.
     static String fetch() throws IOException {
         HttpsURLConnection http = (HttpsURLConnection) new URL(ENDPOINT).openConnection();
         http.setInstanceFollowRedirects(false);

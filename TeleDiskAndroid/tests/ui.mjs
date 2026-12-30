@@ -91,12 +91,12 @@ try{
      if(m.op==='treeRead')return respond(btoa(window.local))
      if(m.op==='update'){
        window.updateChecks++
-       const v=window.release
+       const v=window.release?.version||window.release
        if(!v)return pair.port1.postMessage(m.id+':error:update')
        const base='https://github.com/Fradiqueland/teledisk/releases'
        const digest='a'.repeat(64)
        const release={tag_name:'android-latest',draft:false,prerelease:false,
-         body:'['+v+']('+base+'/tag/android-v'+v+') '+digest,
+         body:'['+v+']('+base+'/tag/android-v'+v+') '+digest+' <!-- teledisk-android code='+(window.release.code||1000000)+' revision='+(window.release.revision||0)+' -->',
          assets:[{name:'TeleDisk.apk',state:'uploaded',browser_download_url:base+'/download/android-latest/TeleDisk.apk',digest:'sha256:'+digest}]}
        return pair.port1.postMessage(m.id+':ok:'+JSON.stringify(release))
      }
@@ -149,7 +149,7 @@ try{
    assert(await page.locator('.credit img').evaluate(img=>img.naturalWidth>0))
    assert.equal(await page.locator('.socials a').count(),9)
    assert.equal(await page.locator('.td-versions a').count(),6)
-   assert.equal(await page.evaluate(()=>window.updateChecks),locales.indexOf(code)*3)
+   assert.equal(await page.evaluate(()=>window.updateChecks),locales.indexOf(code)*4)
    const check=async v=>{
      await page.evaluate(v=>window.release=v,v)
      await click('#checkUpdates')
@@ -160,12 +160,18 @@ try{
    assert.ok(current)
    assert(await page.isHidden('#getUpdate'))
    if(width===390)await page.screenshot({path:'out/author.png'})
+   const installed=JSON.parse(readFileSync('out/assets/build.json'))
+   const offer={version,code:installed.code+1,revision:installed.revision+1}
+   assert((await check(offer)).includes(version+' r'+offer.revision))
+   await click('#installUpdate')
+   await page.waitForSelector('#installUpdate:enabled')
+   assert.deepEqual(await page.evaluate(()=>window.installRequest),{...offer,digest:'a'.repeat(64)})
    assert.match(await check('1.10.0'),/1[.]10[.]0/)
    assert(await page.isVisible('#getUpdate'))
    assert(await page.isVisible('#installUpdate'))
    await click('#installUpdate')
    await page.waitForSelector('#installUpdate:enabled')
-   assert.deepEqual(await page.evaluate(()=>window.installRequest),{version:'1.10.0',digest:'a'.repeat(64)})
+   assert.deepEqual(await page.evaluate(()=>window.installRequest),{version:'1.10.0',code:1000000,revision:0,digest:'a'.repeat(64)})
    await click('#getUpdate')
    await page.waitForFunction(()=>window.links.length===1)
    assert.equal(await page.evaluate(()=>window.links.pop()),'https://github.com/Fradiqueland/teledisk/releases/download/android-latest/TeleDisk.apk')

@@ -6,7 +6,7 @@ import {syncFolder} from './folder.js'
 import {countdown,waitForRead} from './countdown.js'
 import {floodSeconds} from '../../TeleDiskWeb/src/flood.js'
 import {mobile,preferredLanguage} from './mobile.js'
-import {apkUrl,stableVersion,newer} from './update.js'
+import {apkUrl,readChannel,isUpgrade} from './update.js'
 import QRCode from 'qrcode'
 import {creator,infoButton,showConnectionHelp} from '../../TeleDiskWeb/src/creator.js'
 import {TelegramDisk} from '../../TeleDiskWeb/src/telegram.js'
@@ -16,6 +16,9 @@ import {$,esc,ic,lang,langs,language,T,bytes,field,check,opt,errorText} from '..
 import {native,writeBlock,onProvider} from './native.js'
 
 const version=__TELEDISK_ANDROID_VERSION__
+const installed={version,code:typeof __TD_CODE__==='number'?__TD_CODE__:0,
+ revision:typeof __TD_REVISION__==='number'?__TD_REVISION__:0}
+const label=build=>build.version+(build.revision?' r'+build.revision:'')
 const main=$('#main'), dlg=$('#dialog'), about=$('#about'), progress=$('#progress')
 
 const portrait='assets/antonio-fradique.webp'
@@ -98,10 +101,13 @@ document.addEventListener('click',e=>{
  native('link',a.href).catch(()=>notice(T('error')))
 })
 let checking,installing=false,updateFound=false
+try{
+ const cached=JSON.parse(localStorage.getItem('td-offer'))
+ if(cached&&dailyEnabled())updateFound=isUpgrade(cached,installed)
+}catch{}
 function channel(){
  checking??=native('update').then(data=>{
-   const release=JSON.parse(data), version=stableVersion(release)
-   return {version,digest:release.assets.find(a=>a.name==='TeleDisk.apk').digest.slice(7)}
+   return readChannel(JSON.parse(data))
  }).finally(()=>{checking=null})
  return checking
 }
@@ -110,12 +116,15 @@ async function dailyCheck(){
  try{
    if(document.hidden||!dailyEnabled()||Date.now()-Number(localStorage.getItem('td-checked')||0)<86400000)return
    const info=await channel()
+   if(!dailyEnabled())return
    localStorage.setItem('td-checked',String(Date.now()))
-   updateFound=newer(info.version,version)
+   localStorage.setItem('td-offer',JSON.stringify(info))
+   updateFound=isUpgrade(info,installed)
    $('#quickUpdate')?.classList.toggle('available',updateFound)
  }catch{}
 }
 document.addEventListener('visibilitychange',dailyCheck)
+setInterval(dailyCheck,3600000)
 async function installUpdate(info){
  if(installing)return
  const status=$('#updateStatus'), apply=$('#installUpdate'), check=$('#checkUpdates')
@@ -139,10 +148,10 @@ async function checkUpdates(){
  status.textContent=mobile('checking')
  try{
    const info=await channel()
-   updateFound=newer(info.version,version)
+   updateFound=isUpgrade(info,installed)
    $('#quickUpdate')?.classList.toggle('available',updateFound)
    if(updateFound){
-     status.textContent=mobile('available')+' · '+info.version+'. '+mobile('confirmUpdate')
+     status.textContent=mobile('available')+' · '+label(info)+'. '+mobile('confirmUpdate')
      apply.hidden=link.hidden=false
      apply.onclick=()=>installUpdate(info)
    }else status.textContent=mobile('current')
@@ -155,7 +164,7 @@ async function checkUpdates(){
 function showAuthor(){
  about.innerHTML=`<div class="bar"><h2>${author()}</h2>${button('closeAbout','', 'cancel','')}</div>
  <div class="updates">
-   <small dir="ltr">TeleDisk Android · ${version}</small>
+   <small dir="ltr">TeleDisk Android · ${label(installed)}</small>
    ${button('checkUpdates',mobile('check'),'refresh')}
    <p role="status" id="updateStatus"></p>
    <button id="installUpdate" type="button" class="primary" hidden>${mobile('allUpdates')}</button>
@@ -168,7 +177,11 @@ function showAuthor(){
  <div class="center">${button('licenses',mobile('licenses'),'','')}</div>
  `
  $('#dailyUpdates').onchange=e=>{
-   try{localStorage.setItem('td-check-updates',e.target.checked?'yes':'no')}catch{e.target.checked=false}
+   try{
+     localStorage.setItem('td-check-updates',e.target.checked?'yes':'no')
+     if(e.target.checked)dailyCheck()
+     else{localStorage.removeItem('td-offer');localStorage.removeItem('td-checked')}
+   }catch{e.target.checked=false}
  }
  $('#parts').ontoggle=async e=>{
    const box=e.target.lastElementChild

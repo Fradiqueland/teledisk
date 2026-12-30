@@ -25,3 +25,17 @@ test('unavailable, partial and inconsistent releases fail closed',()=>{
        .map(change=>({assets:[{...release.assets[0],...change}]}))
   ])assert.throws(()=>stableVersion({...release,...overrides}))
 })
+
+import {readChannel,isUpgrade} from '../ui/update.js'
+test('same release requires a higher revision on the identical versionCode baseline',()=>{
+  const own={version:'0.1.10',code:13,revision:1}
+  const entry=(code,rev)=>readChannel({...release,body:release.body+'\n<!-- teledisk-android code='+code+' revision='+rev+' -->'})
+  assert.equal(isUpgrade(readChannel(release),own),false)
+  for(const [code,rev,ok] of [[12,0,false],[13,1,false],[14,2,true],[14,1,false],[23,11,true]]){
+    assert.equal(isUpgrade(entry(code,rev),own),ok)
+  }
+  assert.equal(isUpgrade({...entry(14,0),version:'0.2.0'},own),true)
+  assert.equal(isUpgrade({...entry(14,2),version:'0.1.9'},own),false)
+  for(const args of [[0,0],[12,-1],[12,12],[2100000001,2],['13x',1]])assert.throws(()=>entry(...args))
+  assert.throws(()=>entry(12,'0 --><!-- teledisk-android code=13 revision=1'))
+})

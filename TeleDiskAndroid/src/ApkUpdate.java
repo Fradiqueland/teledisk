@@ -26,11 +26,15 @@ final class ApkUpdate {
             u.getPath().startsWith("/github-production-release-asset/");
     }
     static void validate(Context app,File file,String version) throws Exception {
+        validate(app,file,version,0);
+    }
+    static void validate(Context app,File file,String version,long expectedCode) throws Exception {
         PackageManager pm=app.getPackageManager();
         PackageInfo own=pm.getPackageInfo(app.getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES);
         PackageInfo next=pm.getPackageArchiveInfo(file.getPath(),PackageManager.GET_SIGNING_CERTIFICATES);
         require(next!=null && own.packageName.equals(next.packageName) &&
             version.equals(next.versionName) && next.getLongVersionCode()>own.getLongVersionCode() &&
+            (expectedCode==0 || next.getLongVersionCode()==expectedCode) &&
             own.signingInfo!=null && next.signingInfo!=null &&
             own.signingInfo.getApkContentsSigners().length>0 &&
             Arrays.equals(next.signingInfo.getApkContentsSigners(),own.signingInfo.getApkContentsSigners()));
@@ -83,6 +87,9 @@ final class ApkUpdate {
         require(!release.getBoolean("draft") && !release.getBoolean("prerelease") &&
             release.getString("tag_name").equals("android-latest") && body.contains(digest) &&
             body.contains("["+version+"](https://github.com/Fradiqueland/teledisk/releases/tag/android-v"+version+")"));
+        long code=request.optLong("code",0),revision=request.optLong("revision",0);
+        require(code>0 && code<=2100000000L && revision>=0 && revision<code &&
+            body.contains("<!-- teledisk-android code="+code+" revision="+revision+" -->"));
         boolean found=false;
         for(int i=0;i<release.getJSONArray("assets").length();i++){
             JSONObject a=release.getJSONArray("assets").getJSONObject(i);
@@ -95,7 +102,7 @@ final class ApkUpdate {
         File tmp=File.createTempFile("verified-",".apk",dir);
         try{
             download(tmp,digest);
-            validate(app,tmp,version);
+            validate(app,tmp,version,code);
             File apk=new File(dir,"TeleDisk.apk");
             require(tmp.renameTo(apk));
             Uri uri=FileProvider.getUriForFile(app,app.getPackageName()+".apk",apk);

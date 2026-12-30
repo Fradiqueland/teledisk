@@ -23,3 +23,21 @@ export function newer(latest, installed) {
   for (let i=0; i<3; i++) if (a[i] !== b[i]) return a[i] > b[i]
   return false
 }
+
+// Older mirrors lack a build marker. They cannot offer an in-place revision.
+export function readChannel(release) {
+  const version=stableVersion(release)
+  const digest=release.assets.find(a=>a.name==='TeleDisk.apk').digest.slice(7)
+  const markers=release.body.split('<!-- teledisk-android')
+  if(markers.length===1)return {version,digest}
+  const m=/^ code=([1-9]\d{0,9}) revision=(0|[1-9]\d{0,9}) -->/.exec(markers[1])
+  if(markers.length!==2||!m||+m[1]>2100000000||+m[2]>=+m[1])throw Error('update')
+  return {version,digest,code:+m[1],revision:+m[2]}
+}
+
+export function isUpgrade(next,own) {
+  if(!next.code||next.code<=own.code)return false
+  if(newer(next.version,own.version))return true
+  return next.version===own.version && next.revision>own.revision &&
+    next.code-next.revision===own.code-own.revision
+}

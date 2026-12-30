@@ -1,0 +1,112 @@
+name: Android component revisions
+on:
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/android-components.yml
+      - .github/scripts/android_build.py
+      - TeleDiskAndroid/AndroidManifest.xml
+permissions: {}
+concurrency:
+  group: android-component-revision
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Fradiqueland/teledisk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.scan.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - id: scan
+        name: Resolve Android dependencies and compare with the current APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/android_build.py
+      - if: steps.scan.outputs.changed == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - if: steps.scan.outputs.changed == 'true'
+        name: Test release and revision checks, build and preserve the unsigned APK
+        run: |
+          cd TeleDiskAndroid
+          node --test tests/update.mjs
+          CHROME="$(which google-chrome)" node tests/ui.mjs
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          bash build.sh
+          cp build/outputs/apk/release/TeleDiskAndroid-release-unsigned.apk ../candidate/unsigned.apk
+          cp ../TeleDiskWeb/package-lock.json build.gradle ../candidate/
+          sudo chown "$USER" /dev/kvm
+      - if: steps.scan.outputs.changed == 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: bash TeleDiskAndroid/tests/smoke.sh && bash TeleDiskAndroid/tests/native.sh
+      - if: steps.scan.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-tested
+          path: candidate/*
+          retention-days: 3
+  attest:
+    needs: test
+    if: needs.test.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+      attestations: write
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: android-tested
+          path: candidate
+      - name: Bind the exact tested APK to its predecessor and source
+        run: |
+          cd candidate
+          echo "$GITHUB_SHA" > source.txt
+          jq -n --arg apk "$(sha256sum unsigned.apk | cut -d' ' -f1)" --arg source "$GITHUB_SHA" \
+            --arg previous "$(cat previous.txt)" --arg lock "$(sha256sum package-lock.json | cut -d' ' -f1)" \
+            --arg gradle "$(sha256sum build.gradle | cut -d' ' -f1)" \
+            '{apk:$apk,source:$source,previous:$previous,lock:$lock,gradle:$gradle}' > channel.json
+      - id: signed
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
+        with:
+          subject-path: candidate/channel.json
+      - name: Stage the attested input for the offline release key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.signed.outputs.bundle-path }}
+        run: |
+          set -eu
+          mkdir stage
+          cp "$BUNDLE" stage/proof.json
+          cp candidate/{unsigned.apk,previous.txt,source.txt,channel.json,package-lock.json,build.gradle} stage/
+          cd stage
+          git init -q
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .
+          git commit -qm "Tested Android build $GITHUB_SHA for signing"
+          gh auth setup-git
+          git push --force "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/build/android-unsigned

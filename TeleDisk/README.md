@@ -1,4 +1,4 @@
-# TeleDisk Desktop 1.4.5
+# TeleDisk Desktop 1.4.6
 
 [Download for your platform](https://github.com/Fradiqueland/teledisk/releases/tag/desktop-latest) · [PDF tutorial (ZIP)](https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDisk-PDF-Tutorial.zip) · [Português](README.pt-PT.md) · [Web client](../TeleDiskWeb/README.md)
 
@@ -21,13 +21,15 @@ Check the archive against the release’s SHA256SUMS.txt before opening it. Use 
 
 ## Update TeleDisk and its dependencies
 
-In 1.4.5, select **Update** in the top bar to install the latest signed release with one click, even before signing in. To review versions first, use **Settings → Updates → Check**. Automatic notifications appear only for installable updates. In 1.4.4, select **Update → Update all** to upgrade. Keep the app open while it downloads and verifies the package. TeleDisk waits for active transfers to finish, installs the update and restarts. Settings → Updates lists the bundled versions, including indirect dependencies.
+From 1.4.5 onwards, select **Update** in the top bar to install the latest signed release with one click, even before signing in. To review versions first, use **Settings → Updates → Check**. Automatic notifications appear only for installable updates. In 1.4.4, select **Update → Update all** to upgrade. Keep the app open while it downloads and verifies the package. TeleDisk waits for active transfers to finish, installs the update and restarts. Settings → Updates lists the bundled versions, including indirect dependencies.
+
+Beginning with 1.4.6, component revisions such as **r1** update the dependencies while keeping the same TeleDisk version. Daily checks use the same Update button as application releases. Settings shows the installed inventory. A full, compatible package is downloaded so the runtime and its libraries can be replaced together. The original download links remain available. A fresh installation can fetch newer revisions through Update.
 
 A signed desktop package delivers the application, Electron, rclone, Teleproto and all bundled JavaScript libraries together. New upstream versions can appear before a compatible package has been tested and signed. An older Windows driver can be updated from the verified WinFsp installer after unmounting. Windows may ask for permission. Linux FUSE and macOS macFUSE are managed by the operating system.
 
 **Upgrading from 1.4.2 or 1.4.3** — Open **Settings → Updates → Check**, then approve the update to 1.4.4. The legacy service delivers signed packages directly. Version 1.4.4 and later use GitHub for subsequent updates.
 
-**Manual fallback** — If your edition lacks this option, download the ZIP and close TeleDisk. On Windows, run Setup over the existing installation. For portable Windows, extract into a fresh folder and copy your existing `TeleDisk-data` folder next to the executable. Keep the old copy until you have checked the new one. On macOS and Linux, run the installer in the extracted ZIP. It recognizes releases 1.4.2 through 1.4.4 and keeps a backup beside the app. If it detects an unknown folder or extra files, it stops without replacing them. Future in-app updates need a writable application directory and, on Linux, `/usr/bin/unzip`.
+**Manual fallback** — If your edition lacks this option, download the ZIP and close TeleDisk. On Windows, run Setup over the existing installation. For portable Windows, extract into a fresh folder and copy your existing `TeleDisk-data` folder next to the executable. Keep the old copy until you have checked the new one. On macOS and Linux, run the installer in the extracted ZIP. It recognizes releases 1.4.2 through 1.4.5 and keeps a backup beside the app. If it detects an unknown folder or extra files, it stops without replacing them. Future in-app updates need a writable application directory and, on Linux, `/usr/bin/unzip`.
 
 ## First connection
 

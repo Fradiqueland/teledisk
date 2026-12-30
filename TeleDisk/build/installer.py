@@ -55,7 +55,7 @@ def legacy_resources():
         version = path.stem.removeprefix("legacy-")
         if version.count(".") == 1:
             version += ".0"
-        if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version) or version in versions:
+        if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+(?:[.][0-9]+)?", version) or version in versions:
             raise ValueError(f"Invalid or duplicate inventory: {path.name}")
         versions.add(version)
         flags.append(f"/resource:{path},legacy-{version}.sha256")

@@ -112,6 +112,7 @@ static class SetupChecks {
         Check(Setup.Describe(3,"1.236.0","1.237.1").Contains("Atualizar"),"Teleproto upgrade");
         Check(Setup.InstalledFiles(new[]{"1.4.4",helperDigest})["resources/app.asar"]=="04eb9efb0ee62110834a6e0e5aefbf4d021ba446ffedc67dc20ea5980c2cf005","1.4.4 inventory");
         Check(Setup.Describe(3,"1.237.0","1.237.1").Contains("Atualizar"),"Teleproto patch");
+        Check(Setup.InstalledFiles(new[]{"1.4.5",helperDigest})["resources/app.asar"]=="a4e5abf25c5b90840d71166757dced3c309388aad21ae192a31d21efbe540b31","1.4.5 inventory");
         var previousFiles = Setup.InstalledFiles(new[]{"1.4.2",helperDigest});
         Check(previousFiles["Uninstall.exe"]==helperDigest,"previous uninstaller");
         Check(previousFiles["resources/app.asar"]=="eb5e75197b1f1c151e21a0cb5e4c67fc7f57a79909cf04f32a1bf6f4f4d3d5f9","1.4.2 inventory");

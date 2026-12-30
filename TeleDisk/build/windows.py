@@ -24,6 +24,8 @@ from installer import make_installer, digest
 base = Path(__file__).resolve().parent.parent
 pkg = json.loads((base / 'package.json').read_text('utf-8'))
 version = pkg['version']
+revision = json.loads((base/'src/revision.json').read_text('utf8'))['revision']
+product = version + ('.'+str(revision) if revision else '')
 name = 'TeleDisk-' + version
 out = base.parent / 'Distribuicao' / name
 runtime = Path(os.environ.get('TD_RUNTIME', str(base.parent / 'runtime')))
@@ -39,8 +41,8 @@ inputs = {
     vendor / 'winfsp.msi': '36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19',
     vendor / 'LICENSE-winfsp.txt': '68ae2fa9d8e6110ebdc9a236beecf118e279f8a26530daf09c9e682c231f7879',
 }
-if (version != '1.4.5' or pkg['devDependencies']['electron'] != '45.8.3' or
-        pkg['dependencies'] != {'big-integer':'1.6.52','qrcode':'1.5.4','teleproto':'1.237.1'}):
+if (version != '1.4.6' or pkg['devDependencies']['electron'] != '45.8.3' or
+        pkg['dependencies']['teleproto'] != '1.237.1'):
     raise ValueError("Confirma as versões do compilador e os hashes de distribuição.")
 setup_code = (base/'build'/'Dependencies.cs').read_text('utf-8')
 if ('{"45.8.3","1.76.1","2.2.26323","1.237.1","1.5.4","1.6.52"}' not in setup_code or
@@ -153,10 +155,10 @@ def patch_exe(exe, integrity):
         return st.pack('<H',len(v))+v[2:]
     try:
         major,minor,patch=map(int,version.split('.'))
-        hi,lo=(major<<16)|minor,patch<<16
+        hi,lo=(major<<16)|minor,(patch<<16)|revision
         ver=st.pack('<13I',0xfeef04bd,0x10000,hi,lo,hi,lo,0x3f,0,0x40004,1,0,0,0)
         values={'ProductName':'TeleDisk','CompanyName':'TeleDisk','FileDescription':'TeleDisk',
-                'InternalName':'TeleDisk','FileVersion':version,'ProductVersion':version,
+                'InternalName':'TeleDisk','FileVersion':product,'ProductVersion':product,
                 'OriginalFilename':'TeleDisk.exe','LegalCopyright':'TeleDisk contributors. Based on Xerife TeleDisco by Xerife Tech.'}
         strs=block('StringFileInfo',1,b'',[block('040904b0',1,b'',[block(key,1,wide(v)) for key,v in values.items()])])
         var=block('VarFileInfo',1,b'',[block('Translation',0,st.pack('<HH',1033,1200))])
@@ -195,7 +197,7 @@ def prepare(dist):
         shutil.copyfile(vendor/f,dist/'resources/vendor'/f)
     shutil.copyfile(base/'NOTICE.txt',dist/'NOTICE.txt')
     shutil.copyfile(base/'README.md',dist/'LEIA-ME.txt')
-    (dist/'resources/portable.flag').write_text('TeleDisk '+version,encoding='utf8')
+    (dist/'resources/portable.flag').write_text('TeleDisk '+product,encoding='utf8')
     integrity = build_asar(dist)
     patch_exe(dist/'TeleDisk.exe',integrity)
     print('app.asar SHA-256 (header)',integrity,flush=True)

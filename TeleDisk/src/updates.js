@@ -75,7 +75,7 @@ async function* receive(url, limit, timeout, progress) {
   }
   if (response.status !== 200 || !response.body) {
     await response.body?.cancel().catch(() => {});
-    throw Error('Resposta de atualização inválida. HTTP ' + response.status);
+    throw Object.assign(Error('Resposta de atualização inválida. HTTP ' + response.status),{status:response.status});
   }
   const length = response.headers.get('content-length');
   const encoded = response.headers.get('content-encoding');
@@ -137,7 +137,24 @@ async function availableUpdate({portable}) {
   const m = manifest?.[target];
   if (!m || m.target !== target) throw Error('Plataforma indisponível.');
   verify(m, config.publicKey);
-  return newer(m.version, app.getVersion()) ? m : null;
+  const version=app.getVersion();
+  if(newer(m.version,version))return m;
+  if(m.version!==version||version!==require('../package.json').version)return null;
+  const channel=require('./component-channel');
+  const current=require('./revision.json').revision;
+  const proof=[];
+  try {
+    const url=channel.base+'components-'+version+'.json?day='+Math.floor(Date.now()/86400000);
+    for await(const part of receive(url,MAX_MANIFEST,15000))proof.push(part);
+  } catch(e){
+    // A new app release has no revision feed until the first compatible rebuild.
+    if(!current&&e.status===404)return null;
+    throw e;
+  }
+  return channel.verified(JSON.parse(Buffer.concat(proof).toString('utf8')),target,version,current);
+}
+function packageName(m){
+  return 'TeleDisk-'+m.version+(m.revision?'-r'+m.revision:'')+(m.target.startsWith('win32-')?'.exe':'.zip');
 }
 async function cleanPackages(root,version){
   const dir=path.join(root,'updates');
@@ -145,14 +162,17 @@ async function cleanPackages(root,version){
   const st=await fs.promises.lstat(dir).catch(()=>null);
   if(!st?.isDirectory())return;
   for(const name of await fs.promises.readdir(dir)){
-    if(!/^TeleDisk-\d+\.\d+\.\d+\.(exe|zip)\.json$/.test(name))continue;
+    if(!/^TeleDisk-\d+\.\d+\.\d+(?:-r\d+)?\.(exe|zip)\.json$/.test(name))continue;
     try{
       const meta=path.join(dir,name),file=meta.slice(0,-5);
       const stat=await fs.promises.lstat(meta);
-      if(!stat.isFile()||stat.size>16384)continue;
-      const m=JSON.parse(await fs.promises.readFile(meta,'utf8'));
-      verify(m,config.publicKey);
-      if(newer(m.version,version)||path.basename(file)!=='TeleDisk-'+m.version+(m.target.startsWith('win32-')?'.exe':'.zip'))continue;
+      if(!stat.isFile()||stat.size>MAX_MANIFEST)continue;
+      let m=JSON.parse(await fs.promises.readFile(meta,'utf8'));
+      if(m.proof){
+        m=require('./component-channel').verified(m.proof,m.target,m.version,0);
+        if(m.version===version&&m.revision>require('./revision.json').revision)continue;
+      }else verify(m,config.publicKey);
+      if(newer(m.version,version)||path.basename(file)!==packageName(m))continue;
       if(await storedFileMatches(file,m.sha256))await fs.promises.unlink(file);
       if(!fs.existsSync(file))await fs.promises.unlink(meta);
     }catch{}
@@ -168,7 +188,7 @@ async function run(ctx) {
   const dir=path.join(root,'updates');
   await fs.promises.mkdir(dir,{recursive:true,mode:0o700});
   if(!(await fs.promises.lstat(dir)).isDirectory())throw Error('Invalid update folder');
-  const file=path.join(dir,'TeleDisk-'+m.version+(process.platform==='win32'?'.exe':'.zip'));
+  const file=path.join(dir,packageName(m));
   let prior=-1;
   try {
     progress?.('downloading',0);

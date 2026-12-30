@@ -50,7 +50,7 @@ async function inspect({platform=process.platform,electron=process.versions.elec
   const items=[
     ['Electron',electron,npm+'electron/latest'],
     ['rclone',inventory.rclone,github+'rclone/rclone/releases/latest'],
-    ...Object.entries(pkg.dependencies).map(([id,v])=>[id==='teleproto'?'Teleproto':id,v,npm+id+'/latest'])
+    ...Object.entries(pkg.dependencies).filter(([id])=>!id.startsWith('@sigstore/')).map(([id,v])=>[id==='teleproto'?'Teleproto':id,v,npm+id+'/latest'])
   ];
   if(withDriver) items.push(['WinFsp',hasDriver?Promise.resolve().then(readDriver).catch(()=>null):null,github+'winfsp/winfsp/releases/latest']);
   return Promise.all(items.map(async ([name,installed,url])=>{
@@ -85,7 +85,8 @@ function monitor({context,enabled,visible,show,notify,ask,driver,scan=inspect,pr
           for(const [id,v] of changes.slice(0,10))list.push(id.split('/node_modules/').pop()+'   '+(inventory[id]?inventory[id]+' → ':'')+v);
           if(changes.length>10)list.push('… +'+(changes.length-10));
         }
-        list.unshift('TeleDisk   '+ctx.version+' → '+signed.version);
+        list.unshift(signed.revision?'TeleDisk '+ctx.version+'   r'+require('./revision.json').revision+' → r'+signed.revision:
+          'TeleDisk   '+ctx.version+' → '+signed.version);
       }
       const actions=[],buttons=[];
       if(signed){
@@ -122,7 +123,7 @@ function monitor({context,enabled,visible,show,notify,ask,driver,scan=inspect,pr
       const [rows,signed]=await Promise.all([scan(ctx),probe(ctx).catch(()=>false)]);
       const requested=manualRequested;
       if(!requested&&!enabled())return;
-      onVersion(signed?.version||null);
+      onVersion(signed?.revision?'r'+signed.revision:signed?.version||null);
       // Only a deliberate top-bar click authorizes this exact verified package.
       if(installRequested&&signed){
         pending=null;

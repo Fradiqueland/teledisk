@@ -69,7 +69,7 @@ async function call(k,x){
 function shell(){
  const on=connected();
  document.body.classList.toggle('login',!on);
- $('side').innerHTML='<div class="logo"><img src="../assets/icon.png" alt="">TeleDisk</div><nav>'+Object.entries(nav()).map(([id,label])=>btn('nav-'+id,label,id,page===id?'selected':'')).join('')+'</nav>'+(on?TeleDiskCreator.creator(lang,s):'')+'<div class="bottom">'+icon('user')+'<b>'+esc(s.user?.name||'Telegram')+'</b><span>'+esc(s.version?'v'+s.version+' ':'')+(s.portable?tx('Portátil','Portable','Portátil'):'')+'</span></div>';
+ $('side').innerHTML='<div class="logo"><img src="../assets/icon.png" alt="">TeleDisk</div><nav>'+Object.entries(nav()).map(([id,label])=>btn('nav-'+id,label,id,page===id?'selected':'')).join('')+'</nav>'+(on?TeleDiskCreator.creator(lang,s):'')+'<div class="bottom">'+icon('user')+'<b>'+esc(s.user?.name||'Telegram')+'</b><span>'+esc(s.version?'v'+s.version+(s.revision?' r'+s.revision:'')+' ':'')+(s.portable?tx('Portátil','Portable','Portátil'):'')+'</span></div>';
  $('top').innerHTML=(on?'<h1>'+nav()[page]+'</h1>':'<div class="logo"><img src="../assets/icon.png" alt="">TeleDisk</div>')+'<div class="actions">'+btn('updateApp',dt('updateApp')+'<span class="td-release"></span>','sync','td-update')+(on?'':TeleDiskCreator.infoButton(lang))+(s.profiles.length>1?'<select id="profile" aria-label="'+tx('Conta ativa','Active account','Cuenta activa')+'">'+s.profiles.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===s.active?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select>':'')+languages()+(on?btn('new',tx('Adicionar conta','Add account','Añadir cuenta'),'plus'):'')+'</div>';
 }
 function login(){

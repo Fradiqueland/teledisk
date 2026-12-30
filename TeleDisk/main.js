@@ -84,7 +84,7 @@ function persist(){
 }
 function state(){
  const c=engine.config;
- return {...engine.state(),updateProgress,availableVersion,version:app.getVersion(),portable,platform:process.platform,arch:process.arch,lang:data.lang,active:data.active,
+ return {...engine.state(),updateProgress,availableVersion,revision:require('./src/revision.json').revision,version:app.getVersion(),portable,platform:process.platform,arch:process.arch,lang:data.lang,active:data.active,
   startupWarning:login.warning||'',driverAvailable:engine.driverAvailable,
   profiles:Object.entries(data.profiles).map(([id,v])=>({id,name:v.name||native(data.lang,'profile')+' '+id.slice(0,4)})),
   options:{up:c.up||0,down:c.down||0,encrypt:!!c.encrypt,miniaturas:c.miniaturas===true,folderChannels:!!c.folderChannels,economy:!!c.economy,autoMount:!!c.autoMount,autoStart:!!data.autoStart,autoUpdate:data.autoUpdate!==false},

@@ -43,5 +43,20 @@
     "exe": "07a97652117dc018043be805f0c61e61f1471d9440fbaed10fc72412e1181bab",
     "app": "04eb9efb0ee62110834a6e0e5aefbf4d021ba446ffedc67dc20ea5980c2cf005",
     "count": 274
+  },
+  "TeleDisk-1.4.5-Linux-x64": {
+    "exe": "67b3e4e0eab5b5f5a210c1072f8bc6b161bbdb3156206be9c987e103ce3757c5",
+    "app": "a4e5abf25c5b90840d71166757dced3c309388aad21ae192a31d21efbe540b31",
+    "count": 75
+  },
+  "TeleDisk-1.4.5-macOS-Apple-Silicon": {
+    "exe": "44f7656d3e900dc0c174c291fb9811fe2e7324b5c087d918e3eb980ac9e95a3c",
+    "app": "a4e5abf25c5b90840d71166757dced3c309388aad21ae192a31d21efbe540b31",
+    "count": 274
+  },
+  "TeleDisk-1.4.5-macOS-Intel": {
+    "exe": "60cb75518357e8353eea91731388cfed0730cf8c42d764e6c8703103c5c24679",
+    "app": "a4e5abf25c5b90840d71166757dced3c309388aad21ae192a31d21efbe540b31",
+    "count": 274
   }
 }

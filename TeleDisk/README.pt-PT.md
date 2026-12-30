@@ -1,12 +1,14 @@
-# TeleDisk 1.4.5 · versão de avaliação
+# TeleDisk 1.4.6 · versão de avaliação
 
 ## Atualizar a aplicação e as dependências
 
-Carrega em **Atualizar** no topo da aplicação, mesmo antes de iniciares sessão. Na 1.4.5, um clique instala a versão assinada mais recente. O TeleDisk aguarda o fim das transferências e reinicia. Os avisos automáticos aparecem apenas quando há algo para instalar. Para consultar as versões antes de instalar, usa **Definições → Atualizações → Verificar**. Na 1.4.4, escolhe **Atualizar → Atualizar tudo**. Em Definições → Atualizações → Componentes incluídos podes consultar também as versões das bibliotecas indiretas.
+Carrega em **Atualizar** no topo da aplicação, mesmo antes de iniciares sessão. Desde a 1.4.5, um clique instala a versão assinada mais recente. O TeleDisk aguarda o fim das transferências e reinicia. Os avisos automáticos aparecem apenas quando há algo para instalar. Para consultar as versões antes de instalar, usa **Definições → Atualizações → Verificar**. Na 1.4.4, escolhe **Atualizar → Atualizar tudo**. Em Definições → Atualizações → Componentes incluídos podes consultar também as versões das bibliotecas indiretas.
+
+A partir da 1.4.6, as revisões como **r1** atualizam as dependências sem mudar o número da versão da aplicação. O TeleDisk verifica se há revisões ao iniciar e diariamente, se a opção estiver ativa. Para instalar, carrega em **Atualizar**. O pacote inclui o ambiente de execução completo e as bibliotecas compatíveis. O Windows pode pedir autorização adicional para atualizar o WinFsp.
 
 Na 1.4.2 e na 1.4.3, abre Definições → Atualizações → Verificar e confirma a atualização para a 1.4.4. O serviço anterior fornece o pacote assinado. A partir da 1.4.4, as atualizações vêm do GitHub.
 
-Se a opção estiver indisponível, descarrega o ZIP e fecha o TeleDisk. No Windows, executa o instalador. Na edição portátil, extrai para uma nova pasta e copia a pasta TeleDisk-data para junto do executável. No Linux e macOS, executa o instalador do ZIP. Este reconhece as versões 1.4.2 a 1.4.4 e guarda uma cópia da instalação anterior. O FUSE e o macFUSE são geridos pelo sistema operativo.
+Se a opção estiver indisponível, descarrega o ZIP e fecha o TeleDisk. No Windows, executa o instalador. Na edição portátil, extrai para uma nova pasta e copia a pasta TeleDisk-data para junto do executável. No Linux e macOS, executa o instalador do ZIP. Este reconhece as versões 1.4.2 a 1.4.5 e guarda uma cópia da instalação anterior. O FUSE e o macFUSE são geridos pelo sistema operativo.
 
 ## Atualizações no arranque
 

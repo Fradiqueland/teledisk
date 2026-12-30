@@ -71,7 +71,7 @@ internal static partial class Setup {
                 req.RequestUri.Host.EndsWith("."+x,StringComparison.OrdinalIgnoreCase))) req.Proxy=null;
             else if(Uri.TryCreate(Environment.GetEnvironmentVariable("HTTPS_PROXY"),UriKind.Absolute,out proxy)
                 && proxy.Scheme=="http" && proxy.UserInfo.Length==0) req.Proxy=new WebProxy(proxy);
-            req.UserAgent="TeleDisk-Setup/1.4.5"; req.Accept="application/json";
+            req.UserAgent="TeleDisk-Setup/1.4.6"; req.Accept="application/json";
             req.Timeout=15000; req.ReadWriteTimeout=10000; req.AllowAutoRedirect=false;
             req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
             req.ServicePoint.ConnectionLimit=6;
@@ -164,7 +164,7 @@ internal static partial class Setup {
         values[1]=!Original(root,old,CloneFile) ? Unknown : old[CloneFile]=="077d3a5caa9e4292d9b5a425412c45e0816b3eedd576797c7c7397279fcccb2e" ? Targets[1] : (old[CloneFile]==CloneHash || old[CloneFile]=="5f7e8bc76971c6da8714dcbb9a6e5acf98cd937d1a22d40b873691df788785c6") ? "1.76.0":Unknown;
         var js=Original(root,old,"resources/app.asar");
         var prior=release==Version ? Targets : new[]{"","","",
-            release=="1.4.4" ? "1.237.0" : release=="1.4.3" || release=="1.4.2" || release=="1.4.1" ? "1.236.0" : "2.26.22","1.5.4","1.6.52"};
+            release=="1.4.5" || release.StartsWith("1.4.6") ? "1.237.1" : release=="1.4.4" ? "1.237.0" : release=="1.4.3" || release=="1.4.2" || release=="1.4.1" ? "1.236.0" : "2.26.22","1.5.4","1.6.52"};
         for(int i=3;i<values.Length;i++) values[i]=js?prior[i]:Unknown;
         return values;
     }

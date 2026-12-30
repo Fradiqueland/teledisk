@@ -35,7 +35,7 @@ async function run(){
  if(!fs.existsSync(path.join(base,'files.css')))await page.route('**/files.css',r=>r.fulfill({contentType:'text/css',body:' '}));
  await page.addInitScript(()=>{
    const state=window.demo={
-    user:{name:'António'},status:'desconectado',version:'1.4.5',hasApi:false,platform:'win32',profiles:[{id:'a',name:'A'}],active:'a',lang:'pt',freeLetters:['T','U'],letter:'T',mounted:null,winfsp:true,
+    user:{name:'António'},status:'desconectado',version:'1.4.6',hasApi:false,platform:'win32',profiles:[{id:'a',name:'A'}],active:'a',lang:'pt',freeLetters:['T','U'],letter:'T',mounted:null,winfsp:true,
     options:{economy:false,autoMount:false,miniaturas:true,autoStart:false,up:0,down:0,autoUpdate:false,folderChannels:false,encrypt:false},
     locked:true,updateReady:true,locals:[],stats:{bytes:31637382867,files:202,dirs:16},backupAt:Date.now(),
     activity:[{name:'Projetos.zip',type:'enviando',done:1000000,total:3000000,id:'task-1'}],log:['ok'],history:[...['x','y','z'].map(id=>({id,path:'/old-'+id,kind:'trash',time:Date.now()})),{id:'a',path:'/filme.mp4',kind:'trash',time:Date.now()},{id:'b',path:'/filme_outra.mp4',kind:'version',time:Date.now()}],sync:{auto:true,marcadas:0}
@@ -139,14 +139,14 @@ async function run(){
    await visible('#loginError');await fail('password','SRP_ID_INVALID');await click('password');
    expect((await $('#loginError').innerText()).includes('verificação expirou'),'expired verification');
    await click('password');await visible('#tasks');
-   await patch({availableVersion:'1.4.6'});expect((await button('updateApp').innerText()).includes('1.4.6'),'signed version visible');
-   await patch({availableVersion:null});expect(!(await button('updateApp').innerText()).includes('1.4.6'),'release cleared');
+   await patch({availableVersion:'r2'});expect((await button('updateApp').innerText()).includes('r2'),'signed version visible');
+   await patch({availableVersion:null});expect(!(await button('updateApp').innerText()).includes('r2'),'release cleared');
    await patch({updateProgress:{label:'A descarregar a atualização',pct:37}});
    await visible('#upgrade');eq(await $('#upgrade progress').getAttribute('value'),'37','update progress');
    await patch({updateProgress:{label:'A aguardar',pct:null}});
    eq(await $('#upgrade progress').getAttribute('value'),null,'waiting');
    await patch({updateProgress:null});expect(await $('#upgrade').isHidden(),'update cleared');
-   await shot('home');await noScroll('home');expect((await $('#side').innerText()).includes('1.4.5'),'version');
+   await shot('home');await noScroll('home');expect((await $('#side').innerText()).includes('1.4.6'),'version');
    await click('browse');await visible('[data-action=file-only]');await click('file-only');eq(await count('file-only'),0,'manager owns its actions');
    await click('nav-home');await patch({freeLetters:[],backupError:'test backup',mountError:'test mount',dirty:true});
    expect(await button('mount').isDisabled(),'drive letter unavailable');

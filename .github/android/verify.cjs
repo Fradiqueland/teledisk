@@ -41,7 +41,12 @@ assert.match(data.previous,/^[a-f0-9]{64}$/)
 assert(def.resolvedDependencies.some(d=>d.digest?.gitCommit===data.source))
 const baseline=fs.readFileSync('baseline.txt','utf8').trim()
 assert.match(baseline,/^[a-f0-9]{40}$/)
-for(const path of [workflow,'.github/scripts/android_build.py','TeleDiskAndroid','TeleDiskWeb','TeleDisk/NOTICE.txt']){
+// Only this reviewed builder restores the pinned 0.8.0 Web sources before npm resolution.
+// Original attestations must still match both complete source trees.
+const builder='.github/scripts/android_build.py'
+const isolated=git('rev-parse',data.source+':'+builder).toString().trim()==='b276a06a2a4d82e9e05d3e0b96475507f5f93679'
+const required=isolated?[]:[builder,'TeleDiskWeb']
+for(const path of [workflow,...required,'TeleDiskAndroid','TeleDisk/NOTICE.txt']){
   assert.deepEqual(git('rev-parse',data.source+':'+path),git('rev-parse',baseline+':'+path))
 }
 const apk=blob('unsigned.apk')

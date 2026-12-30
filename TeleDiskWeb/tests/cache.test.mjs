@@ -29,6 +29,8 @@ test('offline storage is optional and restricted to public UI assets',async()=>{
    const urls=text.match(/[?]v=beta[0-9]+/g)||[]
    assert.ok(urls.length&&urls.every(v=>v===tag),name)
  }
+ await dispatch('assets/app.js'+tag+'-0123456789abcdef')
+ assert.equal(writes.at(-1),origin+'/app/assets/app.js'+tag+'-0123456789abcdef')
  await dispatch('assets/app.js'+tag)
  assert.equal(writes.at(-1),origin+'/app/assets/app.js'+tag)
  assert.equal((await dispatch('_td/%ZZ/'+'0'.repeat(36))).status,404)

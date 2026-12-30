@@ -1,9 +1,9 @@
 // Never cache private data, Telegram sessions, password links or responses from PHP.
 self.addEventListener('install',()=>self.skipWaiting())
-const staticCache='td-static-6'
+const staticCache='td-static-7'
 self.addEventListener('activate',e=>e.waitUntil(Promise.all([
  self.clients.claim(),
- ...['td-static-1','td-static-2','td-static-3','td-static-4','td-static-5'].map(async name=>{
+ ...['td-static-1','td-static-2','td-static-3','td-static-4','td-static-5','td-static-6'].map(async name=>{
    try{await caches.delete(name)}catch{}
  })
 ])))
@@ -20,7 +20,7 @@ self.addEventListener('fetch',e=>{
  const assets=new URL('assets/',self.registration.scope).pathname
  if(e.request.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(assets))return
  if(!/^(?:app\.js|bundle-[A-Z0-9]{8}\.js|(?:creator|style)\.css|(?:latin|latin-ext|cyrillic)\.woff2|mtcute(?:-simd)?\.wasm|icon(?:-192\.png|-512\.png|\.svg)|antonio-fradique\.webp)$/.test(u.pathname.slice(assets.length)))return
- if(u.search&&u.search!=='?v=beta14')return
+ if(u.search&&!/^\?v=beta15(?:-[a-f0-9]{16})?$/.test(u.search))return
  e.respondWith((async()=>{
    let cache
    try{cache=await caches.open(staticCache)}catch{}

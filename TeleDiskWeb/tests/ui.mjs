@@ -52,6 +52,8 @@ try{
  await p.goto(host);await visible('form[data-form=setup]');assert.equal(await p.locator('#lang').inputValue(),'en')
  assert.equal((await request(p,'setup',{email:'bad@example.net',password:pw,secret:'bad'})).ok,false)
  await fill('secret',secret);await fill('email','admin@example.net');await fill('password',pw);await submit('setup');await visible('[data-form=options]')
+ assert.match(await p.locator('#web-updates').innerText(),/1[.]0[.]0-beta[.]15/)
+ assert.match(await p.locator('#web-updates details').textContent(),/PHPMailer/)
  assert.equal(await p.locator('[name=plan],[name=free],[name=premium],[name=days],[name=maxLinks],[data-val=links]').count(),0)
  const adminData=await request(p,'admin',{page:0})
  assert.equal(adminData.options.telegramFreeMiB,0);assert.equal(adminData.options.telegramPremiumMiB,0)

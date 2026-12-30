@@ -141,6 +141,8 @@ if($action==='admin'){
     clean();$page=number('page',0,100000);$start=$page*50;
     sendJson(['users'=>sql("SELECT id,email,role,plan,state,created,last_login FROM td_users ORDER BY id DESC LIMIT 50 OFFSET $start")->fetchAll(),
     'count'=>(int)one('SELECT COUNT(*) FROM td_users'),
+    'webRelease'=>json_decode((string)@file_get_contents(__DIR__.'/assets/release.json'),true)?:null,
+    'webHistory'=>json_decode((string)@file_get_contents(__DIR__.'/../private/web-updates/history.json'),true)?:[],
     'events'=>sql('SELECT kind,uid,at_time FROM td_events ORDER BY id DESC LIMIT 50')->fetchAll(),
     'stats'=>sql('SELECT kind,COUNT(*) AS total FROM td_events GROUP BY kind')->fetchAll(),
     'options'=>array_intersect_key($settings,array_flip(['register','verify','langs','apiId','apiHash','from','host','username','port','telegramFreeMiB','telegramPremiumMiB'])),'hasSmtp'=>$settings['smtp']!=='']);

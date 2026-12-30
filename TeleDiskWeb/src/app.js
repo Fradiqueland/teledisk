@@ -54,7 +54,7 @@ function auth(){
  ${m==='login'&&cfg?.register?btn('auth','register','','soft','register'):''}
  ${m==='login'&&cfg?.verify?btn('auth','resend','','text minor','resend'):''}
  ${!['login','setup'].includes(m)?btn('auth','login','back','text','login'):''}
- </form><footer>${m==='login'?versions(lang):''}© Antonio Fradique &nbsp; · &nbsp; TeleDisk Web 1.0 β</footer></main></div>`
+ </form><footer>${m==='login'?versions(lang):''}© Antonio Fradique &nbsp; · &nbsp; TeleDisk Web 1.0 β15</footer></main></div>`
 }
 function modal(title,body,action='next',after){
  if(dlg.open)dlg.close()

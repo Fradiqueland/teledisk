@@ -30,7 +30,19 @@ def scan():
     if current==version:
         # Never ship application changes from main on the daily dependency channel.
         tag = 'android-v'+version
-        for path in ['TeleDiskAndroid','TeleDiskWeb','TeleDisk/NOTICE.txt']:
+        # Android 0.8.0 imports shared modules. Use its exact released Web tree,
+        # even when the independently deployed website has moved on.
+        if version=='0.8.0':
+            pinned='a6da137a877d784637a64ae206db17c8a6549b65'
+            if get('git','rev-parse',tag+'^{commit}')!=pinned: raise ValueError('Android tag moved')
+            if get('git','rev-parse','HEAD:TeleDiskWeb')!=get('git','rev-parse',pinned+':TeleDiskWeb'):
+                if os.getenv('GITHUB_ACTIONS')!='true' or os.getenv('RUNNER_ENVIRONMENT')!='github-hosted':
+                    raise ValueError('Only restore shared files in a disposable hosted checkout')
+                get('git','restore','--source='+pinned,'--worktree','--','TeleDiskWeb')
+                get('git','diff','--exit-code',pinned,'--','TeleDiskWeb')
+        elif get('git','rev-parse',tag+':TeleDiskWeb')!=get('git','rev-parse','HEAD:TeleDiskWeb'):
+            raise ValueError('Unreleased Web changes')
+        for path in ['TeleDiskAndroid','TeleDisk/NOTICE.txt']:
             if get('git','rev-parse',tag+':'+path)!=get('git','rev-parse','HEAD:'+path):
                 raise ValueError('Unreleased changes: '+path)
         get('gh','release','download','android-latest','-p','TeleDisk.apk','-O','prior.apk')

@@ -1,6 +1,10 @@
 export const languages={en:'English',pt:'Português',es:'Español',fr:'Français',hi:'हिन्दी',ar:'العربية',zh:'中文',bn:'বাংলা',ru:'Русский',id:'Bahasa Indonesia'}
 export const labels={}
 const rows=`
+webHistory|Automatic update history|Histórico de atualizações automáticas|Historial de actualizaciones automáticas|Historique des mises à jour automatiques|अपने आप हुए अपडेट का इतिहास|سجل التحديثات التلقائية|自动更新记录|স্বয়ংক্রিয় আপডেটের ইতিহাস|Журнал автоматических обновлений|Riwayat pembaruan otomatis
+webApplied|Installed|Instalada|Instalada|Installée|इंस्टॉल हुआ|تم التثبيت|已安装|ইনস্টল হয়েছে|Установлено|Terpasang
+webRollback|Previous version restored|Versão anterior restaurada|Versión anterior restaurada|Version précédente restaurée|पिछला संस्करण बहाल हुआ|تمت استعادة الإصدار السابق|已恢复上一版本|আগের সংস্করণ পুনরুদ্ধার হয়েছে|Восстановлена предыдущая версия|Versi sebelumnya dipulihkan
+webLibraries|Included components|Componentes incluídos|Componentes incluidos|Composants inclus|शामिल घटक|المكونات المضمنة|包含的组件|অন্তর্ভুক্ত উপাদান|Включённые компоненты|Komponen yang disertakan
 pickAll|Select all|Selecionar tudo|Seleccionar todo|Tout sélectionner|सभी चुनें|تحديد الكل|全选|সব নির্বাচন করুন|Выбрать всё|Pilih semua
 pickNone|Clear selection|Limpar seleção|Borrar selección|Tout désélectionner|चयन हटाएँ|إلغاء التحديد|取消全选|নির্বাচন বাতিল করুন|Снять выделение|Batalkan pilihan
 purgeTrash|Delete selected|Eliminar seleção|Eliminar selección|Supprimer la sélection|चयनित हटाएँ|حذف المحدد|删除所选项|নির্বাচিতগুলি মুছুন|Удалить выбранное|Hapus pilihan

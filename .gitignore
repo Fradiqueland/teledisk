@@ -20,3 +20,6 @@ Distribuicao/
 TeleDiskWeb/private/config.php
 TeleDiskWeb/private/data/
 TeleDiskWeb/tests/screens/
+
+/web-package/
+/TeleDiskWeb/private/web-updates/

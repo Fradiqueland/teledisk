@@ -1,0 +1,112 @@
+name: Web dependency updates
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'TeleDiskWeb/**'
+      - '.github/workflows/web.yml'
+      - '.github/web/**'
+permissions: {}
+concurrency:
+  group: teledisk-web-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.repository == 'Fradiqueland/teledisk' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.pack.outputs.digest }}
+      revision: ${{ steps.pack.outputs.revision }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install runtime for disposable database tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y php-cli php-sqlite3 php-mysql php-curl
+      - name: Resolve stable dependencies without running lifecycle scripts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/web/package.py resolve
+      - name: Compile and test browser, PHP, Telegram simulation and encrypted interoperability
+        run: |
+          export CHROME="$(command -v google-chrome)"
+          npm ci --prefix TeleDisk --ignore-scripts --omit=dev --omit=optional --no-audit --no-fund
+          cd TeleDiskWeb
+          find private public_html -name '*.php' -print0 | xargs -0 -n1 php -l
+          npm run build
+          npm test
+          node --test tests/interop.mjs
+          node tests/telegram-browser.mjs
+          node tests/remember-browser.mjs
+          npm run ui
+      - id: pack
+        run: python3 .github/web/package.py pack
+      - name: Test upgrade, preservation and rollback
+        run: python3 .github/web/test_deploy.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: web-tested
+          path: web-package/package.gz
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  publish:
+    needs: test
+    name: Web package ${{ needs.test.outputs.digest }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: web-production
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: web-tested
+          path: stage
+      - name: Check tested artifact
+        env:
+          HASH: ${{ needs.test.outputs.digest }}
+        run: |
+          echo "$HASH  stage/package.gz" | sha256sum -c
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
+        with:
+          subject-path: stage/package.gz
+      - name: Publish both files together on the Web channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HASH: ${{ needs.test.outputs.digest }}
+          REVISION: ${{ needs.test.outputs.revision }}
+        run: |
+          set -euo pipefail
+          cd stage
+          prior=$(gh api "repos/$GITHUB_REPOSITORY/contents/channel.json?ref=build/web-stable" --jq .content 2>/dev/null | base64 -d || true)
+          if [[ -n "$prior" ]] && [[ "$(jq -r '.digest' <<<"$prior")" = "$HASH" ]]; then
+            echo "No package changes"
+            exit 0
+          fi
+          jq -n --arg digest "$HASH" --arg revision "$REVISION" --arg sha "$GITHUB_SHA" \
+             --argjson run "$GITHUB_RUN_ID" --argjson attempt "$GITHUB_RUN_ATTEMPT" \
+             '{digest:$digest,revision:$revision,sha:$sha,run:$run,attempt:$attempt}' >channel.json
+          git init -q
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add channel.json package.gz
+          git commit -qm "Tested Web revision $REVISION"
+          gh auth setup-git
+          git push --force "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/build/web-stable

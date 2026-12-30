@@ -25,6 +25,8 @@ assert.equal(stmt.predicateType,'https://slsa.dev/provenance/v1')
 assert.equal(stmt.subject.length,1)
 assert.equal(stmt.subject[0].name,'channel.json')
 assert.equal(stmt.subject[0].digest.sha256,hash(payload))
+if(process.env.EXPECTED_INVOCATION)
+  assert.equal(stmt.predicate.runDetails.metadata.invocationId,process.env.EXPECTED_INVOCATION)
 const def=stmt.predicate.buildDefinition
 const wf=def.externalParameters.workflow,github=def.internalParameters.github
 assert.equal(wf.repository,repo)

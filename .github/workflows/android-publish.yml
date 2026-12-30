@@ -1,5 +1,13 @@
 name: Verify and publish signed Android builds
 on:
+  workflow_call:
+    inputs:
+      rehearsal:
+        type: boolean
+        default: false
+      artifact:
+        type: string
+        required: true
   push:
     branches: [publish/android-signed]
 permissions:
@@ -17,16 +25,25 @@ jobs:
       revision: ${{ steps.apk.outputs.revision }}
       suffix: ${{ steps.apk.outputs.suffix }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - if: inputs.artifact != ''
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: ${{ inputs.artifact }}
+          path: signed
       - id: apk
         name: Require the official signing identity, current predecessor and next version code
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release download android-latest -p TeleDisk.apk -O previous.apk
+          if [[ "${{ inputs.rehearsal }}" == true ]]; then
+            gh release download android-v0.7.0 -p TeleDisk-0.7.0.apk -O previous.apk
+          else
+            gh release download android-latest -p TeleDisk.apk -O previous.apk
+          fi
           echo "$(cat signed/previous.txt)  previous.apk" | sha256sum -c
           tools="$ANDROID_HOME/build-tools/36.0.0"
           if [[ ! -x "$tools/apksigner" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"; fi
@@ -63,14 +80,20 @@ jobs:
           profile: pixel_6
           script: bash .github/scripts/android_upgrade.sh
   upload:
+    if: ${{ !inputs.rehearsal && github.event_name != 'workflow_dispatch' }}
     needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - if: inputs.artifact != ''
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: ${{ inputs.artifact }}
+          path: signed
       - name: Attach the verified APK to its existing release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,7 +110,7 @@ jobs:
           sha256sum "$name"
           gh release upload "$tag" "$name"
   refresh:
-    if: needs.verify.outputs.revision != '0'
+    if: needs.verify.outputs.revision != '0' && !inputs.rehearsal && github.event_name != 'workflow_dispatch'
     needs: [verify, upload]
     permissions:
       contents: write

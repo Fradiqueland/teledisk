@@ -1,0 +1,130 @@
+name: Android cloud signing
+on:
+  workflow_run:
+    workflows: [Android component revisions]
+    branches: [main]
+    types: [completed]
+  # A manual run can only replay the already released 0.8.0 without publishing.
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: android-cloud-signing
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.repository == 'Fradiqueland/teledisk' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+      apk: ${{ steps.check.outputs.apk }}
+      previous: ${{ steps.check.outputs.previous }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --prefix TeleDisk --ignore-scripts --omit=dev --omit=optional --no-audit --no-fund
+      - id: check
+        name: Require exact GitHub provenance and current predecessor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/android/prepare.py
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: checked-android-${{ github.run_attempt }}
+          path: checked/unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  sign:
+    needs: prepare
+    if: needs.prepare.outputs.ready == 'true' && github.ref == 'refs/heads/main'
+    environment: android-signing
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: checked-android-${{ github.run_attempt }}
+          path: input
+      - name: Check the package and tested digest before handling the key
+        env:
+          SHA: ${{ needs.prepare.outputs.apk }}
+          PREVIOUS: ${{ needs.prepare.outputs.previous }}
+        run: |
+          set -euo pipefail
+          echo "$SHA  input/unsigned.apk" | sha256sum -c
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          test -x "$tools/apksigner"
+          "$tools/aapt" dump badging input/unsigned.apk > manifest
+          grep -F "package: name='net.antoniofradique.teledisk' " manifest | grep -F "versionName='0.8.0'"
+          mkdir signed
+          printf '%s' "$PREVIOUS" > signed/previous.txt
+      - name: Sign on an isolated runner with the original certificate
+        shell: bash
+        env:
+          P12_B64: ${{ secrets.TD_ANDROID_P12_B64 }}
+          PASS_B64: ${{ secrets.TD_ANDROID_PASS_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d "$RUNNER_TEMP/td-sign.XXXXXXXX")
+          trap 'rm -f "$dir/key.p12" "$dir/password"; rmdir "$dir"' EXIT
+          test -n "$P12_B64" && test -n "$PASS_B64" || exit 1
+          printf '%s' "$P12_B64" | base64 --decode > "$dir/key.p12"
+          printf '%s' "$PASS_B64" | base64 --decode > "$dir/password"
+          unset P12_B64 PASS_B64
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$dir/key.p12" \
+            --ks-pass "file:$dir/password" --v4-signing-enabled false \
+            --out signed/TeleDisk.apk input/unsigned.apk
+      - name: Verify the release identity and every tested file
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs signed/TeleDisk.apk > certs
+          grep -Fx 'Signer #1 certificate SHA-256 digest: ec91a3723c1a46c096e9c162d7c2e1f5a1e58216b89034a65d7125a7f8d9b11b' certs
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile('input/unsigned.apk') as original, ZipFile('signed/TeleDisk.apk') as signed:
+              for apk in original, signed:
+                  if len(apk.namelist()) != len(set(apk.namelist())):
+                      raise ValueError('Duplicate ZIP entry')
+              if any(signed.read(k)!=original.read(k) for k in original.namelist()):
+                  raise ValueError('File changed during signing')
+              extra=set(signed.namelist())-set(original.namelist())
+              if extra-{'META-INF/MANIFEST.MF','META-INF/TELEDISK.RSA','META-INF/TELEDISK.SF'}:
+                  raise ValueError('Unexpected APK entries')
+              print('Verified', len(original.namelist()), 'tested files')
+          PY
+          sha256sum signed/TeleDisk.apk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: signed-android-${{ github.run_attempt }}
+          path: |
+            signed/TeleDisk.apk
+            signed/previous.txt
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  verify:
+    needs: sign
+    permissions:
+      contents: write
+    uses: ./.github/workflows/android-publish.yml
+    with:
+      rehearsal: ${{ github.event_name == 'workflow_dispatch' }}
+      artifact: signed-android-${{ github.run_attempt }}

@@ -22,7 +22,7 @@ if(!app.requestSingleInstanceLock()){app.quit();process.exit(0)}
 const settings=path.join(root,'profiles.json'),vendor=path.join(process.resourcesPath,'vendor');
 const icon=path.join(__dirname,'assets','icon.png');
 let data={profiles:{},active:null,lang:'en'},engine,win,tray,quitting=false,busy=false,changing=false;
-let notification,updateProgress=null;
+let notification,updateProgress=null,availableVersion=null;
 function progress(phase,pct){
  const label=phase?native(data.lang,phase):'';
  updateProgress=phase?{label,pct}:null;
@@ -32,6 +32,7 @@ function progress(phase,pct){
 }
 const reportCheck=err=>{if(!quitting)engine?.log(err.message)};
 const checks=monitor({
+ onVersion:v=>{if(availableVersion!==v){availableVersion=v;if(engine)emit()}},
  context:()=>({root,portable,win,quit,engine,lang:data.lang,platform:process.platform,
    arch:process.arch,version:app.getVersion(),hasDriver:process.platform==='win32'&&hasDriver()}),
  enabled:()=>!test&&!quitting&&data.autoUpdate!==false,
@@ -54,7 +55,7 @@ const checks=monitor({
    const restart=()=>app.relaunch({args:win.isVisible()?[]:['--hidden']});
    const finish=()=>{quitting=true;app.quit()};
    try{
-     await require('./src/updates').checkUpdate({...ctx,progress,stopped,
+     return await require('./src/updates').checkUpdate({...ctx,progress,stopped,
        busy:()=>changing||busy,lock:value=>{busy=value},finish,relaunch:restart,
        recover:()=>{restart();finish()}});
    }catch(error){
@@ -83,7 +84,7 @@ function persist(){
 }
 function state(){
  const c=engine.config;
- return {...engine.state(),updateProgress,version:app.getVersion(),portable,platform:process.platform,arch:process.arch,lang:data.lang,active:data.active,
+ return {...engine.state(),updateProgress,availableVersion,version:app.getVersion(),portable,platform:process.platform,arch:process.arch,lang:data.lang,active:data.active,
   startupWarning:login.warning||'',driverAvailable:engine.driverAvailable,
   profiles:Object.entries(data.profiles).map(([id,v])=>({id,name:v.name||native(data.lang,'profile')+' '+id.slice(0,4)})),
   options:{up:c.up||0,down:c.down||0,encrypt:!!c.encrypt,miniaturas:c.miniaturas===true,folderChannels:!!c.folderChannels,economy:!!c.economy,autoMount:!!c.autoMount,autoStart:!!data.autoStart,autoUpdate:data.autoUpdate!==false},
@@ -233,7 +234,7 @@ async function run(k,x){
    if(process.platform!=='win32') delete versions.WinFsp;
    return versions;
  }
- case 'update':if(!updateProgress)await checks.check(true);return 'reviewed';
+ case 'update':if(!updateProgress)return checks.check(true,x==='install');return 'busy';
  case 'logout':{
    if(!e.user)throw Error('Sem ligação.');
    changing=true;

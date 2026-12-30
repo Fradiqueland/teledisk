@@ -1,12 +1,12 @@
-# TeleDisk 1.4.4 · versão de avaliação
+# TeleDisk 1.4.5 · versão de avaliação
 
 ## Atualizar a aplicação e as dependências
 
-Carrega em **Atualizar** no topo da aplicação, mesmo antes de iniciares sessão. Se houver um pacote assinado no GitHub, escolhe **Atualizar tudo**. Em Definições → Atualizações → Componentes incluídos podes consultar também as versões das bibliotecas indiretas.
+Carrega em **Atualizar** no topo da aplicação, mesmo antes de iniciares sessão. Na 1.4.5, um clique instala a versão assinada mais recente. O TeleDisk aguarda o fim das transferências e reinicia. Os avisos automáticos aparecem apenas quando há algo para instalar. Para consultar as versões antes de instalar, usa **Definições → Atualizações → Verificar**. Na 1.4.4, escolhe **Atualizar → Atualizar tudo**. Em Definições → Atualizações → Componentes incluídos podes consultar também as versões das bibliotecas indiretas.
 
 Na 1.4.2 e na 1.4.3, abre Definições → Atualizações → Verificar e confirma a atualização para a 1.4.4. O serviço anterior fornece o pacote assinado. A partir da 1.4.4, as atualizações vêm do GitHub.
 
-Se a opção estiver indisponível, descarrega o ZIP e fecha o TeleDisk. No Windows, executa o instalador. Na edição portátil, extrai para uma nova pasta e copia a pasta TeleDisk-data para junto do executável. No Linux e macOS, executa o instalador do ZIP. Este reconhece as versões 1.4.2 e 1.4.3 e guarda uma cópia da instalação anterior. O FUSE e o macFUSE são geridos pelo sistema operativo.
+Se a opção estiver indisponível, descarrega o ZIP e fecha o TeleDisk. No Windows, executa o instalador. Na edição portátil, extrai para uma nova pasta e copia a pasta TeleDisk-data para junto do executável. No Linux e macOS, executa o instalador do ZIP. Este reconhece as versões 1.4.2 a 1.4.4 e guarda uma cópia da instalação anterior. O FUSE e o macFUSE são geridos pelo sistema operativo.
 
 ## Atualizações no arranque
 
@@ -18,7 +18,7 @@ Ao arrancar, a aplicação avisa quando encontra componentes mais recentes, mesm
 
 Quando existir um pacote assinado mais recente, escolhe «Atualizar tudo». Podes continuar a trabalhar enquanto o TeleDisk descarrega e verifica o pacote em segundo plano. Deixa a aplicação aberta. Após terminar as operações e guardar o catálogo, o programa encerra, aplica a atualização e reinicia. A atualização requer espaço temporário para o pacote e para a sua extração. No Linux é necessário /usr/bin/unzip. Mantém a pasta TeleDisk ou TeleDisk.app intacta e num local com permissão de escrita.
 
-Esta versão substitui o GramJS e a dependência indireta Yaeti pelo Teleproto 1.237.0. As sessões anteriores mantêm o mesmo formato. Atualiza a partir de 1.4.0 ou 1.3.4-r2 com a aplicação encerrada.
+Esta versão substitui o GramJS e a dependência indireta Yaeti pelo Teleproto 1.237.1. As sessões anteriores mantêm o mesmo formato. Atualiza a partir de 1.4.0 ou 1.3.4-r2 com a aplicação encerrada.
 
 ## Alterações em 1.4.0
 
@@ -76,7 +76,7 @@ Encerra a aplicação no menu de notificação e deixa terminar os envios. Para 
 
 Usa Node.js 24 e npm ci para instalar a partir do ficheiro de bloqueio. Executa npm test e npm start. Para as verificações da interface, usa npm run test:ui com uma instalação local do Chrome ou Chromium, definindo CHROME se necessário. O Playwright é uma ferramenta de teste. Não é necessário ao utilizador final.
 
-Para compilar no Windows são necessários Python 3 e o compilador .NET Framework 4. Usa uma cópia de package.json e package-lock.json numa pasta temporária e executa npm ci --omit=dev --omit=optional --ignore-scripts nessa pasta. Define TD_MODULES com o caminho absoluto do respetivo node_modules. Define TD_RUNTIME com a pasta dos arquivos oficiais do Electron 45.7.0 e rclone 1.76.1 para as arquiteturas pretendidas e TD_VENDOR com a pasta do winfsp.msi 2.2.26323 e LICENSE-winfsp.txt. Os scripts verificam os resumos criptográficos dos binários. Executa npm run dist e depois npm run dist:unix. O segundo comando usa o app.asar produzido pelo primeiro. O ficheiro de código-fonte não inclui dependências instaladas, binários pré-compilados, perfis, chaves ou sessões.
+Para compilar no Windows são necessários Python 3 e o compilador .NET Framework 4. Usa uma cópia de package.json e package-lock.json numa pasta temporária e executa npm ci --omit=dev --omit=optional --ignore-scripts nessa pasta. Define TD_MODULES com o caminho absoluto do respetivo node_modules. Define TD_RUNTIME com a pasta dos arquivos oficiais do Electron 45.8.3 e rclone 1.76.1 para as arquiteturas pretendidas e TD_VENDOR com a pasta do winfsp.msi 2.2.26323 e LICENSE-winfsp.txt. Os scripts verificam os resumos criptográficos dos binários. Executa npm run dist e depois npm run dist:unix. O segundo comando usa o app.asar produzido pelo primeiro. O ficheiro de código-fonte não inclui dependências instaladas, binários pré-compilados, perfis, chaves ou sessões.
 
 No Windows, npm run test:cycles repete 10 vezes os testes de código, interface, gestor, rclone, instalador e arranque do Electron. TD_DIST aponta para a pasta de distribuição descompactada e TD_REPORT escolhe um ficheiro JSON de saída. O ensaio com rclone usa apenas 127.0.0.1 e dados fictícios. A rotina de teste do instalador não altera o registo. Os testes de integração usam a biblioteca Telegram com respostas simuladas. Não há testes de publicação, sessão pessoal, instalação de controladores ou montagem real nesta validação.
 
@@ -131,4 +131,4 @@ Para compilar a extensão no Windows x64 usa Go 1.27.4 e python build/stream_mou
 
 ## TeleDisk 1.3.4
 
-Electron 45.7.0 e rclone 1.76.1. No Windows, compila primeiro o módulo de escrita com Go 1.27.5 e python build/stream_mount.py, indicando o ficheiro de saída definido em TD_STREAM. No Linux, o registo de arranque aceita pastas XDG sem suporte para ligações físicas e preserva entradas criadas por outras aplicações.
+Electron 45.8.3 e rclone 1.76.1. No Windows, compila primeiro o módulo de escrita com Go 1.27.5 e python build/stream_mount.py, indicando o ficheiro de saída definido em TD_STREAM. No Linux, o registo de arranque aceita pastas XDG sem suporte para ligações físicas e preserva entradas criadas por outras aplicações.

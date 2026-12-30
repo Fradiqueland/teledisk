@@ -61,8 +61,9 @@ async function inspect({platform=process.platform,electron=process.versions.elec
       outdated:!!(valid(current)&&next&&compare(next,current)>0)};
   }));
 }
-function monitor({context,enabled,visible,show,notify,ask,driver,scan=inspect,probe=availableUpdate,download=checkUpdate,onError}) {
-  let running, pending, manualRequested=false, showing=false;
+function monitor({context,enabled,visible,show,notify,ask,driver,scan=inspect,probe=availableUpdate,download=checkUpdate,onVersion=()=>{},onError}) {
+  let running, pending, manualRequested=false, installRequested=false, showing=false;
+  const localDriver=r=>r.name==='WinFsp'&&r.outdated&&valid(r.current)&&compare(r.current,bundledDriver)<0;
   async function review() {
     if(!pending || showing) return;
     if(!pending.manual&&!enabled()){pending=null;return}
@@ -91,11 +92,11 @@ function monitor({context,enabled,visible,show,notify,ask,driver,scan=inspect,pr
         list.push('\n'+t('autoExplain'));
         buttons.push(t('updateAll'));
         actions.push(()=>download({...context(),expected:signed}));
-        if(win&&valid(win.current)&&compare(win.current,bundledDriver)<0){
+        if(win&&localDriver(win)){
           buttons.push(t('updateDriver'));actions.push(driver);
         }
       } else {
-        const local=win&&valid(win.current)&&compare(win.current,bundledDriver)<0;
+        const local=win&&localDriver(win);
         if(!feedFailed&&old.some(r=>r.name!=='WinFsp'||!local))list.push('\n'+t('noPackage'));
         if(local){buttons.push(t('updateDriver'));actions.push(driver)}
       }
@@ -109,21 +110,33 @@ function monitor({context,enabled,visible,show,notify,ask,driver,scan=inspect,pr
       if(index>=0&&index<actions.length)await actions[index]();
     } finally { showing=false }
   }
-  function check(manual=false){
+  function check(manual=false,install=false){
     if(!manual&&!enabled())return Promise.resolve();
     if(showing)return Promise.resolve();
     if(manual)manualRequested=true;
+    if(manual&&install)installRequested=true;
     if(running)return running;
     if(pending&&!manual)return visible()?review():Promise.resolve();
     running=(async()=>{
       const ctx=context();
       const [rows,signed]=await Promise.all([scan(ctx),probe(ctx).catch(()=>false)]);
       const requested=manualRequested;
-      if(!requested&&(!enabled()||(!signed&&!rows.some(r=>r.outdated))))return;
+      if(!requested&&!enabled())return;
+      onVersion(signed?.version||null);
+      // Only a deliberate top-bar click authorizes this exact verified package.
+      if(installRequested&&signed){
+        pending=null;
+        return download({...context(),expected:signed});
+      }
+      if(!requested&&!signed&&!rows.some(localDriver))return;
+      if(installRequested&&signed===null&&!rows.some(localDriver)){
+        pending=null;
+        return 'latest';
+      }
       pending={rows,signed,manual:requested,feedFailed:signed===false};
       if(requested||visible())await review();
       else notify(native(ctx.lang,'newDeps'),()=>{show();review().catch(onError)});
-    })().finally(()=>{running=null;manualRequested=false});
+    })().finally(()=>{running=null;manualRequested=false;installRequested=false});
     return running;
   }
   return {check,review};

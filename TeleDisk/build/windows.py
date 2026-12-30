@@ -29,21 +29,21 @@ out = base.parent / 'Distribuicao' / name
 runtime = Path(os.environ.get('TD_RUNTIME', str(base.parent / 'runtime')))
 modules = Path(os.environ.get('TD_MODULES', str(base / 'node_modules')))
 vendor = Path(os.environ.get('TD_VENDOR', str(base.parent / 'portatil' / 'resources' / 'vendor')))
-electron = runtime / 'electron-v45.7.0-win32-x64.zip'
+electron = runtime / 'electron-v45.8.3-win32-x64.zip'
 rclone = runtime / 'rclone-v1.76.1-windows-amd64.zip'
 stream = Path(os.environ.get('TD_STREAM', str(runtime/'stream.exe')))
 inputs = {
     stream: '077d3a5caa9e4292d9b5a425412c45e0816b3eedd576797c7c7397279fcccb2e',
-    electron: '911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82',
+    electron: 'ecd177071a451c969516cc945187ea1c9dcd5c95804c852081e8d36a994c7600',
     rclone: 'dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8',
     vendor / 'winfsp.msi': '36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19',
     vendor / 'LICENSE-winfsp.txt': '68ae2fa9d8e6110ebdc9a236beecf118e279f8a26530daf09c9e682c231f7879',
 }
-if (version != '1.4.4' or pkg['devDependencies']['electron'] != '45.7.0' or
-        pkg['dependencies'] != {'big-integer':'1.6.52','qrcode':'1.5.4','teleproto':'1.237.0'}):
+if (version != '1.4.5' or pkg['devDependencies']['electron'] != '45.8.3' or
+        pkg['dependencies'] != {'big-integer':'1.6.52','qrcode':'1.5.4','teleproto':'1.237.1'}):
     raise ValueError("Confirma as versões do compilador e os hashes de distribuição.")
 setup_code = (base/'build'/'Dependencies.cs').read_text('utf-8')
-if ('{"45.7.0","1.76.1","2.2.26323","1.237.0","1.5.4","1.6.52"}' not in setup_code or
+if ('{"45.8.3","1.76.1","2.2.26323","1.237.1","1.5.4","1.6.52"}' not in setup_code or
         inputs[vendor / 'winfsp.msi'] not in setup_code):
     raise ValueError("Revê as versões apresentadas no instalador e o MSI do WinFsp.")
 for filename, wanted in inputs.items():

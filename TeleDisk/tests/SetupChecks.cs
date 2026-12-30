@@ -19,10 +19,10 @@ static class SetupChecks {
         using(var stream=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json))) return Setup.ParseLatest(i,stream);
     }
     static void Dependencies(string root) {
-        Check(Setup.Describe(3,"2.26.22","1.237.0").Contains("Substituir GramJS"),"replace client");
+        Check(Setup.Describe(3,"2.26.22","1.237.1").Contains("Substituir GramJS"),"replace client");
         Check(Setup.Number("45.10.0")>Setup.Number("45.9.9"),"numeric comparison");
         Check(Setup.Number("2.2.26323.0")==Setup.Number("2.2.26323"),"four-part version");
-        foreach(var bad in new[]{null,"1.2","1.2.3-rc.1","45.7.0\n","v2.0.5","1.0.0 /i a.msi","-1.0.3"})
+        foreach(var bad in new[]{null,"1.2","1.2.3-rc.1","45.8.3\n","v2.0.5","1.0.0 /i a.msi","-1.0.3"})
             Check(Setup.Number(bad)==null,"untrusted version "+bad);
         Check(Latest(0,"{\"version\":\"45.10.1\"}")=="45.10.1","npm");
         Check(Latest(1,"{\"tag_name\":\"v1.76.0\"}")=="1.76.0","rclone");
@@ -36,8 +36,8 @@ static class SetupChecks {
         Check(Setup.DriverResult(1602,null).Contains("cancelada") && Setup.DriverResult(1223,null).Contains("cancelada"),"cancel");
         Check(Setup.DriverResult(0,"2.2.26323").Contains("instalado") && !Setup.DriverResult(0,null).Contains("instalado"),"post-install verification");
         Check(Setup.DriverResult(1603,null).Contains("1603"),"installer error");
-        Check(Setup.Describe(0,"45.5.0","45.7.0").Contains("Atualizar 45.5.0 → 45.7.0"),"update");
-        Check(Setup.Describe(0,"45.7.0","46.0.0").Contains("disponível online 46.0.0") && !Setup.Describe(0,"45.7.0","46.0.0").Contains("Atualizar"),"no untested version");
+        Check(Setup.Describe(0,"45.5.0","45.8.3").Contains("Atualizar 45.5.0 → 45.8.3"),"update");
+        Check(Setup.Describe(0,"45.8.3","46.0.0").Contains("disponível online 46.0.0") && !Setup.Describe(0,"45.8.3","46.0.0").Contains("Atualizar"),"no untested version");
         Check(Setup.Describe(0,null,null).Contains("online indisponível"),"offline");
         Check(Setup.Describe(2,"3.0.0","3.0.0").Contains("Manter"),"no driver downgrade");
         bool refused=false;
@@ -109,7 +109,9 @@ static class SetupChecks {
     public static void Main() {
         var helperDigest = new string('a',64);
         Check(Setup.InstalledFiles(new[]{"1.4.3",helperDigest})["resources/app.asar"]=="815d7850383b9d50e250d00fefd4bcccd7ec07c618339f00e04172449754b964","1.4.3 inventory");
-        Check(Setup.Describe(3,"1.236.0","1.237.0").Contains("Atualizar"),"Teleproto upgrade");
+        Check(Setup.Describe(3,"1.236.0","1.237.1").Contains("Atualizar"),"Teleproto upgrade");
+        Check(Setup.InstalledFiles(new[]{"1.4.4",helperDigest})["resources/app.asar"]=="04eb9efb0ee62110834a6e0e5aefbf4d021ba446ffedc67dc20ea5980c2cf005","1.4.4 inventory");
+        Check(Setup.Describe(3,"1.237.0","1.237.1").Contains("Atualizar"),"Teleproto patch");
         var previousFiles = Setup.InstalledFiles(new[]{"1.4.2",helperDigest});
         Check(previousFiles["Uninstall.exe"]==helperDigest,"previous uninstaller");
         Check(previousFiles["resources/app.asar"]=="eb5e75197b1f1c151e21a0cb5e4c67fc7f57a79909cf04f32a1bf6f4f4d3d5f9","1.4.2 inventory");

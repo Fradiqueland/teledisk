@@ -70,7 +70,7 @@ function shell(){
  const on=connected();
  document.body.classList.toggle('login',!on);
  $('side').innerHTML='<div class="logo"><img src="../assets/icon.png" alt="">TeleDisk</div><nav>'+Object.entries(nav()).map(([id,label])=>btn('nav-'+id,label,id,page===id?'selected':'')).join('')+'</nav>'+(on?TeleDiskCreator.creator(lang,s):'')+'<div class="bottom">'+icon('user')+'<b>'+esc(s.user?.name||'Telegram')+'</b><span>'+esc(s.version?'v'+s.version+' ':'')+(s.portable?tx('Portátil','Portable','Portátil'):'')+'</span></div>';
- $('top').innerHTML=(on?'<h1>'+nav()[page]+'</h1>':'<div class="logo"><img src="../assets/icon.png" alt="">TeleDisk</div>')+'<div class="actions">'+btn('updateApp',dt('updateApp'),'sync','td-update')+(on?'':TeleDiskCreator.infoButton(lang))+(s.profiles.length>1?'<select id="profile" aria-label="'+tx('Conta ativa','Active account','Cuenta activa')+'">'+s.profiles.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===s.active?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select>':'')+languages()+(on?btn('new',tx('Adicionar conta','Add account','Añadir cuenta'),'plus'):'')+'</div>';
+ $('top').innerHTML=(on?'<h1>'+nav()[page]+'</h1>':'<div class="logo"><img src="../assets/icon.png" alt="">TeleDisk</div>')+'<div class="actions">'+btn('updateApp',dt('updateApp')+'<span class="td-release"></span>','sync','td-update')+(on?'':TeleDiskCreator.infoButton(lang))+(s.profiles.length>1?'<select id="profile" aria-label="'+tx('Conta ativa','Active account','Cuenta activa')+'">'+s.profiles.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===s.active?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select>':'')+languages()+(on?btn('new',tx('Adicionar conta','Add account','Añadir cuenta'),'plus'):'')+'</div>';
 }
 function login(){
  const t=tx;
@@ -158,6 +158,10 @@ function renderHome(){
  });
  replace('tasks',tasks.join('')||'<div class="empty">'+icon('transfer')+t('Sem transferências em curso','No transfers in progress','Sin transferencias activas')+'</div>');
 }
+function showUpdateVersion(){
+ const badge=actionButton('updateApp')?.querySelector('.td-release');
+ if(badge)badge.textContent=s?.availableVersion?' '+s.availableVersion:'';
+}
 function render(state,force=false){
  if(!state)return;
  const banner=$('upgrade'),notice=state.updateProgress;
@@ -196,6 +200,7 @@ function render(state,force=false){
      }
    }
  }
+ showUpdateVersion();
  if($('startupInfo')){
    $('startupInfo').hidden=!s.startupWarning;
    $('startupInfo').textContent=s.startupWarning?message(s.startupWarning):'';
@@ -265,8 +270,8 @@ async function act(k){
    if(s.updateProgress||pending.has(k==='update'?'updateApp':'update'))return;
    const b=actionButton(k),label=b?.innerHTML;
    if(b)b.textContent=dt('checking');
-   try{const result=await call('update');if(result==='latest')toast(t('Versão atual','Up to date','Versión actual'))}
-   finally{if(b)b.innerHTML=label}
+   try{const result=await call('update',k==='updateApp'?'install':'review');if(result==='latest')toast(t('Versão atual','Up to date','Versión actual'))}
+   finally{if(b)b.innerHTML=label;showUpdateVersion()}
    return;
  }
  if(k==='browse')k='nav-files';

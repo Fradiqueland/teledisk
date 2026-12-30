@@ -1,5 +1,5 @@
 {
-  "Electron": "45.7.0",
+  "Electron": "45.8.3",
   "rclone": "1.76.1",
   "WinFsp": "2.2.26323",
   "ansi-regex": "5.0.1",
@@ -37,7 +37,7 @@
   "socks": "2.8.11",
   "string-width": "4.2.3",
   "strip-ansi": "6.0.1",
-  "teleproto": "1.237.0",
+  "teleproto": "1.237.1",
   "teleproto/node_modules/node-localstorage": "3.0.5",
   "teleproto/node_modules/write-file-atomic": "5.0.1",
   "which-module": "2.0.1",

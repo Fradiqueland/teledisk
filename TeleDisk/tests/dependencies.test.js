@@ -44,7 +44,7 @@ test('old driver can use verified packaged MSI even offline',async()=>{
 });
 test('unverified driver update is not offered for installation',async()=>{
  const {log,check}=fixture({scan:async()=>[{name:'WinFsp',current:'2.2.26323',next:'2.3.0',outdated:true}]});
- await check();assert.equal(log.length,1);assert.deepEqual(log[0].buttons,['OK']);
+ await check();assert.equal(log.length,0);await check(true);assert.deepEqual(log[0].buttons,['OK']);
 });
 test('manual launch and Later cannot download or open anything',async()=>{
  const {log,check}=fixture({probe:async()=>({version:'1.4.3'})}); await check();
@@ -76,7 +76,7 @@ test('signed package is downloaded only on explicit choice',async()=>{
  }
 });
 test('an upstream release alone cannot trigger a browser or download',async()=>{
- const {log,check}=fixture();await check();assert.equal(log.length,1);
+ const {log,check}=fixture();await check();assert.equal(log.length,0);
  await check(true);assert.deepEqual(log[0].buttons,['OK']);assert.match(log[0].detail,/Ainda não há/);
 });
 test('switching off while checking prevents stale prompt',async()=>{
@@ -100,8 +100,9 @@ test('startup checks the same releases as Windows setup and reports every compon
      return {version,tag_name:'v'+version,assets:[{name:'winfsp-'+version+'.msi'}]};
    }});
    const {check,log}=fixture({scan,probe:async()=>{throw Error('offline')}});
-   await check();
+   await check();assert.deepEqual(log,[]);
    assert.deepEqual(seen.sort(),urls);
+   await check(true);
    assert.equal(log.length,1);
    assert.ok(log[0].detail.includes(component+'   '));
    assert.ok(log[0].detail.includes('→ 99.0.0'));
@@ -120,4 +121,34 @@ test('unreachable release feed cannot appear as current',async()=>{
  const {log,check}=fixture({scan:async()=>[],probe:async()=>{throw Error('offline')}});
  await check(true);assert.ok(log[0].detail.includes(native('pt','feedOffline')));
  assert.notEqual(log[0].message,native('pt','currentDeps'));
+});
+
+test('one click installs exactly the signed package without another prompt',async()=>{
+ const pkg={version:'1.4.6',signature:'verified',components:{teleproto:'1.237.2'}};
+ const versions=[],downloads=[];
+ const {check,log}=fixture({probe:async()=>pkg,onVersion:v=>versions.push(v),
+   download:async ctx=>{downloads.push(ctx.expected);return 'installing'}});
+ const results=await Promise.all([check(),check(true,true),check(true,true)]);
+ assert.deepEqual(versions,[pkg.version]);assert.deepEqual(downloads,[pkg]);assert.deepEqual(log,[]);
+ assert.equal(results[1],'installing');
+});
+test('upstream-only changes never trigger an automatic alert or install',async()=>{
+ for(const visible of [true,false]){
+  const {check,log}=fixture({visible:()=>visible});
+  await check();assert.equal(await check(true,true),'latest');assert.deepEqual(log,[]);
+  await check(true);assert.equal(log.length,1);assert.deepEqual(log[0].buttons,['OK']);
+ }
+});
+test('a failed signed feed never reports up to date or downloads',async()=>{
+ const {check,log}=fixture({probe:async()=>{throw Error('offline')}});
+ await check();assert.deepEqual(log,[]);
+ assert.notEqual(await check(true,true),'latest');
+ assert.equal(log.length,1);assert.deepEqual(log[0].buttons,['OK']);
+ assert.ok(log[0].detail.includes(native('pt','feedOffline')));
+});
+test('one-click approval is not carried over to a future update',async()=>{
+ let pkg=null;
+ const {check,log}=fixture({probe:async()=>pkg});
+ await check(true,true);pkg={version:'1.4.6'};
+ await check();assert.equal(log.length,1);assert.equal(log[0].buttons[0],'Atualizar tudo');
 });

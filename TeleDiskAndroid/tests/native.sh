@@ -53,7 +53,11 @@ if [[ "$phase" == prepare ]]; then
   done
   adb shell dumpsys package "$app" | grep -E 'stopped=|enabledComponents|RescheduleReceiver|User 0:' || true
   grep -i teledisk "$tmp/before" | head -15 || true
-  sleep 4
+  grep -qF "$job" "$tmp/before"
+  # PackageManager batches writes of enabled components. Rebooting immediately
+  # after instrumentation can lose WorkManager's receiver on a slow emulator.
+  sleep 15
+  adb shell sync
   before=$(adb shell settings get global boot_count)
   echo "Rebooting disposable emulator"
   adb reboot

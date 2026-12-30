@@ -9,6 +9,7 @@ on:
       - .github/workflows/android-components.yml
       - .github/scripts/android_build.py
       - TeleDiskAndroid/AndroidManifest.xml
+      - TeleDiskAndroid/tests/native.sh
 permissions: {}
 concurrency:
   group: android-component-revision

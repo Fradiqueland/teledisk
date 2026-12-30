@@ -1,0 +1,94 @@
+name: Verify and publish signed Android builds
+on:
+  push:
+    branches: [publish/android-signed]
+permissions:
+  contents: read
+concurrency:
+  group: verify-signed-android
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      version: ${{ steps.apk.outputs.version }}
+      revision: ${{ steps.apk.outputs.revision }}
+      suffix: ${{ steps.apk.outputs.suffix }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - id: apk
+        name: Require the official signing identity, current predecessor and next version code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download android-latest -p TeleDisk.apk -O previous.apk
+          echo "$(cat signed/previous.txt)  previous.apk" | sha256sum -c
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"; fi
+          for apk in previous.apk signed/TeleDisk.apk; do
+            "$tools/apksigner" verify --print-certs "$apk" > certs
+            grep -Fx 'Signer #1 certificate SHA-256 digest: ec91a3723c1a46c096e9c162d7c2e1f5a1e58216b89034a65d7125a7f8d9b11b' certs
+            "$tools/aapt" dump badging "$apk" > "$apk.info"
+            grep -F "package: name='net.antoniofradique.teledisk'" "$apk.info"
+          done
+          unzip -p signed/TeleDisk.apk assets/build.json > build.json
+          version=$(jq -er '.version | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' build.json)
+          code=$(jq -er '.code | select(type=="number" and .>0 and .==floor)' build.json)
+          rev=$(jq -er '.revision | select(type=="number" and .>=0 and .==floor)' build.json)
+          grep -F "versionCode='$code' versionName='$version'" signed/TeleDisk.apk.info
+          old=$(sed -n "s/^package: .*versionCode='\\([0-9]*\\)'.*/\\1/p" previous.apk.info)
+          test "$code" -gt "$old"
+          suffix=""
+          if (( rev > 0 )); then
+            grep -F "versionName='$version'" previous.apk.info
+            test "$code" -eq "$((old+1))"
+            unzip -p previous.apk assets/build.json | jq -e --argjson n "$rev" '.revision+1==$n'
+            suffix="-r$rev"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "revision=$rev" >> "$GITHUB_OUTPUT"
+          echo "suffix=$suffix" >> "$GITHUB_OUTPUT"
+          sudo chown "$USER" /dev/kvm
+      - name: Install over the public APK and check the app after upgrade
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: bash .github/scripts/android_upgrade.sh
+  upload:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Attach the verified APK to its existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          SUFFIX: ${{ needs.verify.outputs.suffix }}
+        run: |
+          set -euo pipefail
+          test "sha256:$(cat signed/previous.txt)" = "$(gh api 'repos/{owner}/{repo}/releases/tags/android-latest' --jq '.assets[]|select(.name=="TeleDisk.apk")|.digest')"
+          tag="android-v$VERSION"
+          draft=$(gh release view "$tag" --json isDraft --jq .isDraft)
+          if [[ -z "$SUFFIX" ]]; then test "$draft" = true; else test "$draft" = false; fi
+          name="TeleDisk-$VERSION$SUFFIX.apk"
+          cp signed/TeleDisk.apk "$name"
+          sha256sum "$name"
+          gh release upload "$tag" "$name"
+  refresh:
+    if: needs.verify.outputs.revision != '0'
+    needs: [verify, upload]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/android-latest.yml

@@ -1,4 +1,4 @@
-// Run from a private, reviewed copy with the desktop Sigstore verifier dependencies.
+// Shared by the read-only GitHub verification job and the backup signing station.
 const {execFileSync}=require('node:child_process')
 const fs=require('node:fs')
 const {createHash}=require('node:crypto')

@@ -73,7 +73,7 @@ https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDi
 
 ## Moving and recovering files
 
-- **Android 0.7.0** · Use the update button to check GitHub, verify the APK and open the Android installer. [How to update](TeleDiskAndroid/README.md#check-for-updates)
+- **Android 0.8.0** · Get signed dependency revisions through the update button, even when the app version stays the same. Android asks before installing. [How to update](TeleDiskAndroid/README.md#check-for-updates)
 - **Android 0.6.0** · Open a folder, tap **Android ⇄ TeleDisk**, then choose the direction and the items. To move files, select **Move** and wait for verification. Cancel the last prompt to keep both copies. See the [transfer guide](TeleDiskAndroid/README.md#copy-or-move-multiple-files-and-folders).
 - **Desktop 1.4.6** · Select **Update** to install verified dependency revisions without changing the app version. On 1.4.4, choose **Update → Update all**. [How to upgrade from earlier releases](TeleDisk/README.md#update-teledisk-and-its-dependencies)
 - **Desktop 1.4.3, Android 0.6.0 and Web beta 14** · In **Trash**, check individual entries or use **Select all**. Review the count before confirming **Delete selected**. This removes those entries from the shared catalog. Original Telegram messages and previous versions are kept.

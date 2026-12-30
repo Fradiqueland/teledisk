@@ -44,7 +44,7 @@ assert.match(baseline,/^[a-f0-9]{40}$/)
 // Only this reviewed builder restores the pinned 0.8.0 Web sources before npm resolution.
 // Original attestations must still match both complete source trees.
 const builder='.github/scripts/android_build.py'
-const isolated=git('rev-parse',data.source+':'+builder).toString().trim()==='b276a06a2a4d82e9e05d3e0b96475507f5f93679'
+const isolated=git('rev-parse',data.source+':'+builder).toString().trim()==='21cbe02f889e758dc64ba7940fc9876059a2f774'
 const required=isolated?[]:[builder,'TeleDiskWeb']
 for(const path of [workflow,...required,'TeleDiskAndroid','TeleDisk/NOTICE.txt']){
   assert.deepEqual(git('rev-parse',data.source+':'+path),git('rev-parse',baseline+':'+path))

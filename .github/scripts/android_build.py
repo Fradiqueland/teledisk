@@ -38,7 +38,7 @@ def scan():
             if get('git','rev-parse','HEAD:TeleDiskWeb')!=get('git','rev-parse',pinned+':TeleDiskWeb'):
                 if os.getenv('GITHUB_ACTIONS')!='true' or os.getenv('RUNNER_ENVIRONMENT')!='github-hosted':
                     raise ValueError('Only restore shared files in a disposable hosted checkout')
-                get('git','restore','--source='+pinned,'--worktree','--','TeleDiskWeb')
+                get('git','restore','--source='+pinned,'--staged','--worktree','--','TeleDiskWeb')
                 get('git','diff','--exit-code',pinned,'--','TeleDiskWeb')
         elif get('git','rev-parse',tag+':TeleDiskWeb')!=get('git','rev-parse','HEAD:TeleDiskWeb'):
             raise ValueError('Unreleased Web changes')

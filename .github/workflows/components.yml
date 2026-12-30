@@ -1,26 +1,94 @@
 name: Desktop component revisions
 on:
+  schedule:
+    - cron: '17 6 * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/components.yml']
+    paths:
+      - .github/workflows/components.yml
+      - .github/scripts/component_*.py
 permissions: {}
+concurrency:
+  group: desktop-component-revision
+  cancel-in-progress: false
+
 jobs:
-  signing-test:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+  build:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Fradiqueland/teledisk'
+    runs-on: windows-2022
+    timeout-minutes: 45
     permissions:
       contents: read
+    outputs:
+      changed: ${{ steps.scan.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - id: scan
+        name: Resolve stable components and compatible production dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B .github/scripts/component_build.py scan
+      - if: steps.scan.outputs.changed == 'true'
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - if: steps.scan.outputs.changed == 'true'
+        name: Test the candidate, exercise upgrade and rollback, and build five packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B .github/scripts/component_build.py build
+      - if: steps.scan.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: component-packages
+          path: candidate/*
+          compression-level: 0
+          retention-days: 2
+
+  publish:
+    needs: build
+    if: needs.build.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
       id-token: write
       attestations: write
     steps:
-      - name: Create a non-installable verification fixture
-        run: printf '%s' '{"type":"teledisk-test","revision":0}' > channel.json
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install only the released verifier without lifecycle scripts
+        working-directory: TeleDisk
+        run: npm ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v5
+        with:
+          name: component-packages
+          path: candidate
+      - name: Verify the five packages and construct the index
+        run: python3 -B .github/scripts/component_publish.py
       - id: sign
         uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
         with:
           subject-path: channel.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: signature-fixture
-          path: ${{ steps.sign.outputs.bundle-path }}
+      - name: Verify the public signature and publish the channel last
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.sign.outputs.bundle-path }}
+        run: python3 -B .github/scripts/component_publish.py "$BUNDLE"

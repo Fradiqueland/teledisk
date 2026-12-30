@@ -76,6 +76,7 @@ https://github.com/Fradiqueland/teledisk/releases/download/desktop-latest/TeleDi
 - **Android 0.8.0** · Get signed dependency revisions through the update button, even when the app version stays the same. Android asks before installing. [How to update](TeleDiskAndroid/README.md#check-for-updates)
 - **Android 0.6.0** · Open a folder, tap **Android ⇄ TeleDisk**, then choose the direction and the items. To move files, select **Move** and wait for verification. Cancel the last prompt to keep both copies. See the [transfer guide](TeleDiskAndroid/README.md#copy-or-move-multiple-files-and-folders).
 - **Desktop 1.4.6** · Select **Update** to install verified dependency revisions without changing the app version. On 1.4.4, choose **Update → Update all**. [How to upgrade from earlier releases](TeleDisk/README.md#update-teledisk-and-its-dependencies)
+- **Web beta 15** · Daily dependency checks, tested upgrades with rollback and an [administrator update history](TeleDiskWeb/README.md#automatic-maintenance-on-the-official-site).
 - **Desktop 1.4.3, Android 0.6.0 and Web beta 14** · In **Trash**, check individual entries or use **Select all**. Review the count before confirming **Delete selected**. This removes those entries from the shared catalog. Original Telegram messages and previous versions are kept.
 
 ## Your first upload
@@ -104,7 +105,7 @@ npm test
 npm start
 ```
 
-**[Web 1.0.0 beta 14](TeleDiskWeb/README.md)** · JavaScript and PHP
+**[Web 1.0.0 beta 15](TeleDiskWeb/README.md)** · JavaScript and PHP
 
 ```sh
 cd TeleDiskWeb

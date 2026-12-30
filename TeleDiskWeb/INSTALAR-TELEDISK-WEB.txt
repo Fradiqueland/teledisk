@@ -1,4 +1,14 @@
-TeleDisk Web 1.0.0 beta 14 • Guia para o DirectAdmin
+TeleDisk Web 1.0.0 beta 15 • Guia para o DirectAdmin
+
+A beta 15 mostra a revisão instalada, as bibliotecas e o histórico de atualizações no painel de administração. Termina as transferências em curso antes de recarregar a página.
+
+No site oficial, o GitHub Actions verifica diariamente as dependências npm e o PHPMailer às 07h23 UTC. A instalação automática requer uma tarefa cron no alojamento, PHP CLI 8.4 ou 8.5 com cURL e zlib, HTTPS de saída e permissões de escrita nas pastas da aplicação. O servidor só aceita o pacote do repositório oficial depois de verificar a execução dos testes e o respetivo SHA-256. A atualização não altera a base de dados nem private/config.php. As regras .htaccess e os restantes ficheiros são preservados.
+
+No DirectAdmin, instala private/web-update.php fora de public_html. Confirma os caminhos de PHP e da pasta do domínio. Executa primeiro com --check, depois com --apply. Agenda o comando com --apply aos minutos 08 e 38 de cada hora. Mantém a tarefa de limpeza existente.
+
+    /opt/alt/php84/usr/bin/php /home/u66544/domains/teledisk.antoniofradique.net/private/web-update.php --apply
+
+O atualizador guarda as três últimas cópias dos ficheiros substituídos na pasta privada web-updates e verifica a página inicial, a sessão e o JavaScript. Se a verificação falhar, restaura os ficheiros anteriores. Para recuperação manual, desativa a tarefa e executa o comando com --rollback. As alterações da base de dados e as novas versões de base exigem revisão manual.
 
 A beta 13 compara o conteúdo das pastas por SHA-256 em blocos de 1 MiB, sem enviar o ficheiro ao alojamento. A comparação volta a ler os ficheiros locais de tamanho igual. Durante a mesma sessão de sincronização, uma alteração divergente no Telegram interrompe a cópia automática. Compara as versões antes de reativar a sincronização. Os nomes que só diferem em maiúsculas e minúsculas podem corresponder ao mesmo destino.
 

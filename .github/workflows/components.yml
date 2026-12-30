@@ -1,0 +1,26 @@
+name: Desktop component revisions
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/components.yml']
+permissions: {}
+jobs:
+  signing-test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Create a non-installable verification fixture
+        run: printf '%s' '{"type":"teledisk-test","revision":0}' > channel.json
+      - id: sign
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
+        with:
+          subject-path: channel.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signature-fixture
+          path: ${{ steps.sign.outputs.bundle-path }}
